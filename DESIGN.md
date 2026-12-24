@@ -159,7 +159,7 @@ The base unit is **4px**. Shared values live in `src/theme/theme.ts` as `SPACING
 
 ### Ride
 - **Structure**: `/ride` picks a local or shared motorcycle, then records with GPS (`src/services/ride-tracking.ts`). Live view: map, distance, duration, average and max speed. Finish adds the rounded km to a local odometer, or opens the shared condition sheet prefilled with the new odometer.
-- **Map**: `react-native-maps` on device; `RouteSketch` on web and on Android without a Google Maps key.
+- **Map**: MapLibre on device with OpenFreeMap tiles (Dark style in dark theme, Positron in light), amber route line, green start and amber end dots; `RouteSketch` on web.
 - **States**: finger-tracked neighbor peek, cancelled snap-back, one-tab commit, first/last boundary, vertical-scroll rejection, input/keyboard suppression, tab-press interruption, orientation resize, and reduced-motion direct settle.
 - **Accessibility**: no gesture-only destination; every route remains labelled and reachable through the bottom tab bar. Only the committed page accepts pointers or native accessibility focus; inactive web pages are `aria-hidden` and inert. Taps and vertical scrolling win unless horizontal intent crosses the recognition threshold.
 - **Interaction source**: adapted from beui.dev `tabs`: navigation state changes stay interruptible, the selected tab remains explicit, and reduced motion disables spatial route animation.

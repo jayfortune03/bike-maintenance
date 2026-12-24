@@ -34,7 +34,7 @@ Kilora adalah aplikasi mobile personal untuk membantu pemilik motor memantau kon
 - Pilih motor lokal atau motor bersama sebelum mulai
 - Selesai ride: jarak dibulatkan ke km dan ditambahkan ke odometer motor lokal; untuk motor bersama, layar Catat kondisi terbuka dengan odometer baru
 - Rekaman tetap jalan saat layar mati jika izin lokasi "Selalu" diberikan (foreground service Android / indikator lokasi iOS); tanpa izin itu, aplikasi harus tetap terbuka
-- Peta memakai `react-native-maps`. Android butuh Google Maps API key lewat env `GOOGLE_MAPS_ANDROID_API_KEY` (dibaca `app.config.js`); tanpa key, rute ditampilkan sebagai sketsa. Web juga memakai sketsa.
+- Peta memakai MapLibre (`@maplibre/maplibre-react-native`) dengan tile gratis OpenFreeMap (gaya Dark/Positron mengikuti tema), tanpa API key. Di web rute ditampilkan sebagai sketsa.
 - Setelah menambah plugin lokasi/peta, build ulang native: `npx expo prebuild` lalu `npx expo run:android` / `run:ios`
 
 ### Perawatan

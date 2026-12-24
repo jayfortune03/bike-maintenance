@@ -22,10 +22,9 @@ bike-maintenance/
 │   ├── storage/         # MMKV adapter (+ .web localStorage) and schema migrations
 │   ├── theme/           # tokens, Paper theme, accent contrast math
 │   └── data/            # static maintenance templates and motorcycle colors
-├── assets/branding/     # icon/splash PNGs + mark.svg source (wheel + route)
+├── assets/branding/     # icon/splash PNGs + mark.svg source (K Jalan)
 ├── ios/ android/        # prebuilt native projects; splash/icon also live in ios/ xcassets
 ├── DESIGN.md            # design direction and tokens (source of truth for UI decisions)
-└── app.config.js        # injects GOOGLE_MAPS_ANDROID_API_KEY into app.json
 ```
 
 ## WHERE TO LOOK
@@ -82,6 +81,6 @@ npx vitest run
 
 ## NOTES
 - Web preview cannot exercise GPS, notifications, calendar, photos or maps (RouteSketch fallback).
-- Android maps need `GOOGLE_MAPS_ANDROID_API_KEY`; without it `RouteMap` falls back to `RouteSketch`.
+- `RouteMap` uses MapLibre with free OpenFreeMap tiles (no API key); web uses `RouteSketch`.
 - `EXPO_PUBLIC_API_BASE_URL` must be HTTPS except localhost/10.0.2.2; it includes the `/api/v1` prefix.
 - After changing app.json plugins (location, splash, icon) run `npx expo prebuild` before native builds.

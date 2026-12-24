@@ -15,7 +15,7 @@ Shared UI primitives and feature panels (34 files, most-referenced folder; score
 | Local motorcycle card / visual | `MotorcycleCard`, `MotorcycleVisual`, `MotorcycleSelector` | |
 | Shared motorcycle | `SharedMotorcycleCard`, `SharedGaragePanel`, `SharedMotorcycleGallery` | Data from `useSharedMotorcycles` / `accountApi`, never the store |
 | Photo galleries | `PhotoGallery` (generic) wrapped by `MotorcycleGallery` (local files) and `SharedMotorcycleGallery` (API) | Max 12 photos |
-| Ride map | `RouteMap` (native, react-native-maps), `RouteMap.web.tsx` → `RouteSketch` | Sketch also used on Android without a Maps key |
+| Ride map | `RouteMap` (native, MapLibre + OpenFreeMap), `RouteMap.web.tsx` → `RouteSketch` | Uses `androidView="texture"` so rounded cards clip the map |
 | Ride numbers | `RideStats` | |
 | Bottom sheet / dialogs | `Sheet`, `OdometerDialog`, `MotorcyclePickerModal` | |
 | Tab pager | `SwipeTabPager` | Gesture logic lives in `src/domain/tab-swipe.ts` |
