@@ -6,13 +6,20 @@ import {
   importMotorcycleResponseSchema,
   motorcycleInvitationRequestSchema,
   motorcycleInvitationResponseSchema,
+  motorcyclePhotoSchema,
+  motorcyclePhotosSchema,
   pushDeviceRequestSchema,
   pushDeviceResponseSchema,
   remoteMotorcyclesSchema,
+  rideRequestSchema,
+  rideResponseSchema,
   sharedInvitationsSchema,
   type ConditionReport,
   type ConditionReportRequest,
+  type MotorcyclePhoto,
+  type PhotoContentType,
   type RemoteMotorcycle,
+  type RideRequest,
   type SharedInvitation,
 } from './contracts';
 import type { AuthSession } from './session';
@@ -81,6 +88,29 @@ export class AccountApi implements AccountMotorcycleApi {
       json: conditionReportRequestSchema.parse(request),
     });
     return conditionReportSchema.parse(response);
+  }
+
+  async recordRide(motorcycleId: string, request: RideRequest): Promise<number> {
+    const response = await this.session.request({ path: `motorcycles/${motorcycleId}/rides`, method: 'POST', json: rideRequestSchema.parse(request) });
+    return rideResponseSchema.parse(response).odometerKm;
+  }
+
+  async listPhotos(motorcycleId: string, signal?: AbortSignal): Promise<readonly MotorcyclePhoto[]> {
+    const response = await this.session.request({
+      path: `motorcycles/${motorcycleId}/photos`,
+      method: 'GET',
+      ...(signal === undefined ? {} : { signal }),
+    });
+    return motorcyclePhotosSchema.parse(response);
+  }
+
+  async uploadPhoto(motorcycleId: string, body: Blob, contentType: PhotoContentType): Promise<MotorcyclePhoto> {
+    const response = await this.session.request({ path: `motorcycles/${motorcycleId}/photos`, method: 'POST', upload: { body, contentType } });
+    return motorcyclePhotoSchema.parse(response);
+  }
+
+  async deletePhoto(motorcycleId: string, photoId: string): Promise<void> {
+    await this.session.request({ path: `motorcycles/${motorcycleId}/photos/${photoId}`, method: 'DELETE' });
   }
 
   async registerPushDevice(token: string): Promise<string> {

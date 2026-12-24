@@ -5,8 +5,10 @@ import { CURRENT_SCHEMA_VERSION, migratePersistedState } from '@/src/storage/mig
 import { createRulesForMotorcycle } from '@/src/data/maintenance/templates';
 import { deleteRemindersWithIntegrations, updateReminderWithIntegrations } from '@/src/services/reminder-coordinator';
 import { cancelOilReminder, cancelOilReminders } from '@/src/services/oil-reminder-notifications';
-import { removeMotorcyclePhoto } from '@/src/services/motorcycle-photo';
+import { persistMotorcyclePhoto, removeMotorcyclePhoto } from '@/src/services/motorcycle-photo';
 import { isBeforeToday } from '@/src/domain/date';
+import { appendRidePoints, type ActiveRide, type Ride, type RideMotorcycle, type RidePoint } from '@/src/domain/ride';
+import { advanceAutoTrip, EMPTY_AUTO_TRIP, expireAutoTrip, type AutoPoint, type AutoTripState, type DetectedTrip } from '@/src/domain/auto-trip';
 import type { MaintenanceLog, MaintenanceRule, Motorcycle, OdometerLog, OilReminderPreference, Reminder, ThemeMode, UserPreferences } from '@/src/domain/types';
 
 interface AppState {
@@ -17,9 +19,15 @@ interface AppState {
   maintenanceRules: MaintenanceRule[];
   maintenanceLogs: MaintenanceLog[];
   reminders: Reminder[];
+  rides: Ride[];
+  activeRide?: ActiveRide;
+  autoTrip: AutoTripState;
+  pendingTrips: DetectedTrip[];
   preferences: UserPreferences;
   addMotorcycle: (input: Omit<Motorcycle, 'id' | 'createdAt' | 'updatedAt'>) => string;
   updateMotorcycle: (id: string, changes: Partial<Motorcycle>) => void;
+  addGalleryPhotos: (id: string, sourceUris: readonly string[]) => void;
+  removeGalleryPhoto: (id: string, uri: string) => void;
   deleteMotorcycle: (id: string) => Promise<void>;
   setActiveMotorcycle: (id: string) => void;
   updateOdometer: (motorcycleId: string, value: number) => void;
@@ -34,9 +42,20 @@ interface AppState {
   setOilReminderEnabled: (ruleId: string, enabled: boolean) => Promise<void>;
   updateOilReminderPreference: (ruleId: string, preference?: OilReminderPreference) => void;
   resetData: () => Promise<void>;
+  startRide: (motorcycle: RideMotorcycle) => void;
+  recordRidePoints: (points: readonly RidePoint[]) => void;
+  finishRide: (addToOdometer: boolean) => string | undefined;
+  discardRide: () => void;
+  deleteRide: (id: string) => void;
+  setAutoTrack: (enabled: boolean) => void;
+  recordAutoTripPoints: (points: readonly AutoPoint[], now?: number) => DetectedTrip[];
+  confirmTrip: (tripId: string, vehicle: RideMotorcycle, addToOdometer: boolean) => string | undefined;
+  dismissTrip: (tripId: string) => void;
 }
 
-const initialPreferences: UserPreferences = { themeMode: 'system', useMotorcycleAccent: true, oilReminders: {} };
+const MAX_PENDING_TRIPS = 20;
+
+const initialPreferences: UserPreferences = { themeMode: 'dark', useMotorcycleAccent: false, autoTrack: false, oilReminders: {} };
 const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 function withoutOilReminders(preferences: UserPreferences, ruleIds: readonly string[]): UserPreferences {
@@ -44,13 +63,25 @@ function withoutOilReminders(preferences: UserPreferences, ruleIds: readonly str
   return { ...preferences, oilReminders: Object.fromEntries(Object.entries(preferences.oilReminders).filter(([ruleId]) => !removed.has(ruleId))) };
 }
 
-export const useAppStore = create<AppState>()(persist((set, get) => ({
+export const useAppStore = create<AppState>()(persist((set, get) => {
+  const saveRide = (ride: ActiveRide, endedAt: string, addToOdometer: boolean) => {
+    const id = uid();
+    const odometerAddedKm = addToOdometer ? Math.round(ride.distanceMeters / 1000) : 0;
+    set((state) => ({ rides: [...state.rides, { ...ride, id, endedAt, odometerAddedKm, createdAt: new Date().toISOString() }] }));
+    const motorcycle = ride.shared ? undefined : get().motorcycles.find((item) => item.id === ride.motorcycleId);
+    if (motorcycle && odometerAddedKm > 0) get().updateOdometer(motorcycle.id, motorcycle.currentOdometer + odometerAddedKm);
+    return id;
+  };
+  return ({
   schemaVersion: CURRENT_SCHEMA_VERSION,
   motorcycles: [],
   odometerLogs: [],
   maintenanceRules: [],
   maintenanceLogs: [],
   reminders: [],
+  rides: [],
+  autoTrip: EMPTY_AUTO_TRIP,
+  pendingTrips: [],
   preferences: initialPreferences,
   addMotorcycle: (input) => {
     const now = new Date().toISOString();
@@ -69,6 +100,14 @@ export const useAppStore = create<AppState>()(persist((set, get) => ({
     if (motorcycle?.photoUri && Object.prototype.hasOwnProperty.call(changes, 'photoUri') && changes.photoUri !== motorcycle.photoUri) removeMotorcyclePhoto(motorcycle.photoUri);
     return { motorcycles: state.motorcycles.map((item) => item.id === id ? { ...item, ...changes, updatedAt: new Date().toISOString() } : item) };
   }),
+  addGalleryPhotos: (id, sourceUris) => {
+    const persisted = sourceUris.map((uri) => persistMotorcyclePhoto(uri));
+    set((state) => ({ motorcycles: state.motorcycles.map((item) => item.id === id ? { ...item, galleryUris: [...(item.galleryUris ?? []), ...persisted], updatedAt: new Date().toISOString() } : item) }));
+  },
+  removeGalleryPhoto: (id, uri) => {
+    removeMotorcyclePhoto(uri);
+    set((state) => ({ motorcycles: state.motorcycles.map((item) => item.id === id ? { ...item, galleryUris: (item.galleryUris ?? []).filter((value) => value !== uri), updatedAt: new Date().toISOString() } : item) }));
+  },
   deleteMotorcycle: async (id) => {
     const oilRuleIds = get().maintenanceRules.filter((rule) => rule.motorcycleId === id && rule.type === 'engine-oil').map((rule) => rule.id);
     const oilReminders: Record<string, OilReminderPreference> = Object.fromEntries(oilRuleIds.flatMap((ruleId) => {
@@ -83,7 +122,8 @@ export const useAppStore = create<AppState>()(persist((set, get) => ({
       set((state) => ({ preferences: { ...state.preferences, oilReminders: { ...state.preferences.oilReminders, ...oilReminders } } }));
       throw error;
     }
-    removeMotorcyclePhoto(get().motorcycles.find((motorcycle) => motorcycle.id === id)?.photoUri);
+    const removed = get().motorcycles.find((motorcycle) => motorcycle.id === id);
+    [removed?.photoUri, ...(removed?.galleryUris ?? [])].forEach((uri) => removeMotorcyclePhoto(uri));
     set((state) => {
     const motorcycles = state.motorcycles.filter((motorcycle) => motorcycle.id !== id);
     return {
@@ -93,6 +133,8 @@ export const useAppStore = create<AppState>()(persist((set, get) => ({
       maintenanceRules: state.maintenanceRules.filter((rule) => rule.motorcycleId !== id),
       maintenanceLogs: state.maintenanceLogs.filter((log) => log.motorcycleId !== id),
       reminders: state.reminders.filter((reminder) => reminder.motorcycleId !== id),
+      rides: state.rides.filter((ride) => ride.motorcycleId !== id),
+      activeRide: state.activeRide?.motorcycleId === id ? undefined : state.activeRide,
       preferences: withoutOilReminders(state.preferences, oilRuleIds),
     };
     });
@@ -180,15 +222,47 @@ export const useAppStore = create<AppState>()(persist((set, get) => ({
       set((state) => ({ preferences: { ...state.preferences, oilReminders } }));
       throw error;
     }
-    get().motorcycles.forEach((motorcycle) => removeMotorcyclePhoto(motorcycle.photoUri));
-    set({ schemaVersion: CURRENT_SCHEMA_VERSION, motorcycles: [], activeMotorcycleId: undefined, odometerLogs: [], maintenanceRules: [], maintenanceLogs: [], reminders: [], preferences: initialPreferences });
+    get().motorcycles.forEach((motorcycle) => [motorcycle.photoUri, ...(motorcycle.galleryUris ?? [])].forEach((uri) => removeMotorcyclePhoto(uri)));
+    set({ schemaVersion: CURRENT_SCHEMA_VERSION, motorcycles: [], activeMotorcycleId: undefined, odometerLogs: [], maintenanceRules: [], maintenanceLogs: [], reminders: [], rides: [], activeRide: undefined, autoTrip: EMPTY_AUTO_TRIP, pendingTrips: [], preferences: initialPreferences });
   },
-}), {
+  startRide: (motorcycle) => set({ activeRide: { ...motorcycle, startedAt: new Date().toISOString(), points: [], distanceMeters: 0, maxSpeedKmh: 0 } }),
+  recordRidePoints: (points) => set((state) => state.activeRide ? { activeRide: appendRidePoints(state.activeRide, points) } : state),
+  finishRide: (addToOdometer) => {
+    const ride = get().activeRide;
+    if (!ride) return undefined;
+    set({ activeRide: undefined });
+    return saveRide(ride, new Date().toISOString(), addToOdometer);
+  },
+  discardRide: () => set({ activeRide: undefined }),
+  deleteRide: (id) => set((state) => ({ rides: state.rides.filter((ride) => ride.id !== id) })),
+  setAutoTrack: (enabled) => set((state) => ({ preferences: { ...state.preferences, autoTrack: enabled }, autoTrip: EMPTY_AUTO_TRIP })),
+  recordAutoTripPoints: (points, now = Date.now()) => {
+    const state = get();
+    if (!state.preferences.autoTrack || state.activeRide) {
+      if (state.autoTrip !== EMPTY_AUTO_TRIP) set({ autoTrip: EMPTY_AUTO_TRIP });
+      return [];
+    }
+    const advanced = advanceAutoTrip(state.autoTrip, points);
+    const expired = expireAutoTrip(advanced.state, now);
+    const detected = [...advanced.finished, ...(expired.finished ? [expired.finished] : [])].map((trip) => ({ ...trip, id: uid() }));
+    set({ autoTrip: expired.state, pendingTrips: [...state.pendingTrips, ...detected].slice(-MAX_PENDING_TRIPS) });
+    return detected;
+  },
+  confirmTrip: (tripId, vehicle, addToOdometer) => {
+    const trip = get().pendingTrips.find((item) => item.id === tripId);
+    if (!trip) return undefined;
+    set((state) => ({ pendingTrips: state.pendingTrips.filter((item) => item.id !== tripId) }));
+    const { id: _detectedId, endedAt, ...track } = trip;
+    return saveRide({ ...track, ...vehicle }, endedAt, addToOdometer);
+  },
+  dismissTrip: (tripId) => set((state) => ({ pendingTrips: state.pendingTrips.filter((item) => item.id !== tripId) })),
+});
+}, {
   name: 'motorcycle-care-state',
   storage: createJSONStorage(() => mmkvStorage),
   version: CURRENT_SCHEMA_VERSION,
   migrate: (persistedState, version) => migratePersistedState(persistedState, version) as Partial<AppState>,
-  partialize: (state) => ({ schemaVersion: state.schemaVersion, motorcycles: state.motorcycles, activeMotorcycleId: state.activeMotorcycleId, odometerLogs: state.odometerLogs, maintenanceRules: state.maintenanceRules, maintenanceLogs: state.maintenanceLogs, reminders: state.reminders, preferences: state.preferences }),
+  partialize: (state) => ({ schemaVersion: state.schemaVersion, motorcycles: state.motorcycles, activeMotorcycleId: state.activeMotorcycleId, odometerLogs: state.odometerLogs, maintenanceRules: state.maintenanceRules, maintenanceLogs: state.maintenanceLogs, reminders: state.reminders, rides: state.rides, activeRide: state.activeRide, autoTrip: state.autoTrip, pendingTrips: state.pendingTrips, preferences: state.preferences }),
 }));
 
 export const selectActiveMotorcycle = (state: AppState) => state.motorcycles.find((motorcycle) => motorcycle.id === state.activeMotorcycleId);

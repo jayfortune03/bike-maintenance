@@ -87,7 +87,7 @@ export default function MaintenanceDetailScreen() {
           <Card.Content style={styles.infoContent}>
             <Text variant="titleMedium">Tentang jadwal ini</Text>
             <Text variant="bodyMedium" style={styles.infoText}>
-              {rule.description ?? 'Jadwal ini adalah saran umum. Periksa buku manual motor Anda untuk interval yang tepat.'}
+              {rule.description ?? 'Jadwal ini adalah saran umum. Periksa buku manual kendaraan Anda untuk interval yang tepat.'}
             </Text>
             <Text variant="labelLarge" style={{ color: theme.colors.primary }}>{rule.sourceLabel}</Text>
             <View style={styles.intervals}>
@@ -114,7 +114,7 @@ export default function MaintenanceDetailScreen() {
             <IconButton disabled={saving} icon="close" accessibilityLabel="Tutup catatan perawatan" onPress={() => setVisible(false)} />
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.sheetContent, { paddingBottom: Math.max(insets.bottom, 24) }]}>
-            <Text variant="bodyMedium">Simpan riwayat untuk {rule.title}. {rule.intervalKm ? 'Odometer diperlukan untuk menghitung sisa jarak.' : 'Odometer motor juga akan diperbarui jika diisi.'}</Text>
+            <Text variant="bodyMedium">Simpan riwayat untuk {rule.title}. {rule.intervalKm ? 'Odometer diperlukan untuk menghitung sisa jarak.' : 'Odometer kendaraan juga akan diperbarui jika diisi.'}</Text>
             <View>
               <DateTimeField label="Tanggal perawatan" value={completedAt} onChange={(value) => { setCompletedAt(value); setDateError(''); setConfirmCorrection(false); }} disabled={saving} dateOnly error={!!dateError} />
               {dateError ? <HelperText type="error" accessibilityLiveRegion="polite">{dateError}</HelperText> : null}
@@ -132,11 +132,11 @@ export default function MaintenanceDetailScreen() {
                 right={<TextInput.Affix text="km" />}
               />
               {error ? <HelperText type="error" accessibilityLiveRegion="polite">{error}</HelperText> : null}
-              <HelperText type="info">{isBeforeToday(completedAt) ? 'Masukkan odometer saat perawatan dilakukan.' : `Odometer motor saat ini: ${motorcycle.currentOdometer.toLocaleString('id-ID')} km.`}</HelperText>
+              <HelperText type="info">{isBeforeToday(completedAt) ? 'Masukkan odometer saat perawatan dilakukan.' : `Odometer kendaraan saat ini: ${motorcycle.currentOdometer.toLocaleString('id-ID')} km.`}</HelperText>
             </View>
             {confirmCorrection ? (
               <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.error }}>
-                Angka ini lebih kecil dari odometer terakhir. Menyimpan akan mengoreksi odometer motor Anda.
+                Angka ini lebih kecil dari odometer terakhir. Menyimpan akan mengoreksi odometer kendaraan Anda.
               </Text>
             ) : null}
             <View style={styles.modalButtons}>

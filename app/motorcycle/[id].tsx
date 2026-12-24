@@ -8,6 +8,7 @@ import { Screen } from '@/src/components/Screen';
 import { OdometerDialog } from '@/src/components/OdometerDialog';
 import { MaintenanceCard } from '@/src/components/MaintenanceCard';
 import { MotorcycleVisual } from '@/src/components/MotorcycleVisual';
+import { MotorcycleGallery } from '@/src/components/MotorcycleGallery';
 import { useAppStore } from '@/src/store/app.store';
 import { CARD_SHADOW } from '@/src/theme/theme';
 
@@ -27,7 +28,7 @@ export default function MotorcycleDetailScreen() {
 
   if (!motorcycle) return (
     <Screen>
-      <Text variant="titleMedium">Motor tidak ditemukan.</Text>
+      <Text variant="titleMedium">Kendaraan tidak ditemukan.</Text>
       <Button onPress={() => router.back()}>Kembali</Button>
     </Screen>
   );
@@ -41,7 +42,7 @@ export default function MotorcycleDetailScreen() {
       }]}>
         <Button icon="arrow-left" onPress={() => router.back()} style={styles.back}>Garage</Button>
         <View style={styles.titleRow}>
-          <MotorcycleVisual color={motorcycle.themeColor} photoUri={motorcycle.photoUri} size={64} />
+          <MotorcycleVisual color={motorcycle.themeColor} photoUri={motorcycle.photoUri} type={motorcycle.type} size={64} />
           <View style={styles.titleCopy}>
             <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>{motorcycle.nickname}</Text>
             <Text variant="bodyLarge">{motorcycle.brand} {motorcycle.model}</Text>
@@ -61,14 +62,18 @@ export default function MotorcycleDetailScreen() {
             <Button mode="outlined" contentStyle={styles.button} onPress={() => setOdometerVisible(true)}>Update odometer</Button>
           </Card.Content>
         </Card>
+        <View style={styles.gallery}>
+          <Text variant="titleLarge">Galeri</Text>
+          <MotorcycleGallery motorcycle={motorcycle} />
+        </View>
         <View style={styles.actions}>
-          <Button mode="outlined" style={styles.action} contentStyle={styles.button} onPress={() => router.push(`/motorcycle/edit?id=${motorcycle.id}`)}>Edit motor</Button>
-          <Button mode="text" style={styles.action} contentStyle={styles.button} textColor={theme.colors.error} onPress={() => { setError(''); setDeleteVisible(true); }}>Hapus motor</Button>
+          <Button mode="outlined" style={styles.action} contentStyle={styles.button} onPress={() => router.push(`/motorcycle/edit?id=${motorcycle.id}`)}>Edit kendaraan</Button>
+          <Button mode="text" style={styles.action} contentStyle={styles.button} textColor={theme.colors.error} onPress={() => { setError(''); setDeleteVisible(true); }}>Hapus kendaraan</Button>
         </View>
         <View style={styles.section}>
           <Text variant="titleLarge">Jadwal perawatan</Text>
           <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-            {rules.length ? `${rules.length} jadwal aktif untuk motor ini.` : 'Belum ada jadwal perawatan aktif untuk motor ini.'}
+            {rules.length ? `${rules.length} jadwal aktif untuk kendaraan ini.` : 'Belum ada jadwal perawatan aktif untuk kendaraan ini.'}
           </Text>
         </View>
         {rules.map((rule) => (
@@ -77,11 +82,11 @@ export default function MotorcycleDetailScreen() {
         <OdometerDialog motorcycle={motorcycle} visible={odometerVisible} onDismiss={() => setOdometerVisible(false)} onSave={(value) => updateOdometer(motorcycle.id, value)} />
         <Portal>
           <Dialog visible={deleteVisible} onDismiss={() => { if (!deleting) setDeleteVisible(false); }}>
-            <Dialog.Title>Hapus motor?</Dialog.Title>
+            <Dialog.Title>Hapus kendaraan?</Dialog.Title>
             <Dialog.ScrollArea>
               <ScrollView contentContainerStyle={styles.dialogContent}>
                 <Text variant="bodyLarge">{motorcycle.nickname}</Text>
-                <Text variant="bodyMedium">Riwayat perawatan dan pengingat motor ini juga akan dihapus dari perangkat. Tindakan ini tidak dapat dibatalkan.</Text>
+                <Text variant="bodyMedium">Riwayat perawatan dan pengingat kendaraan ini juga akan dihapus dari perangkat. Tindakan ini tidak dapat dibatalkan.</Text>
                 {error ? <HelperText type="error" accessibilityLiveRegion="polite">{error}</HelperText> : null}
               </ScrollView>
             </Dialog.ScrollArea>
@@ -94,11 +99,11 @@ export default function MotorcycleDetailScreen() {
                   await deleteMotorcycle(motorcycle.id);
                   router.replace('/(tabs)/garage');
                 } catch {
-                  setError('Motor belum dihapus karena integrasi pengingat belum dibersihkan. Periksa izin notifikasi/kalender lalu coba lagi.');
+                  setError('Kendaraan belum dihapus karena integrasi pengingat belum dibersihkan. Periksa izin notifikasi/kalender lalu coba lagi.');
                 } finally {
                   setDeleting(false);
                 }
-              }}>Hapus motor</Button>
+              }}>Hapus kendaraan</Button>
             </Dialog.Actions>
           </Dialog>
         </Portal>
@@ -115,6 +120,7 @@ const styles = StyleSheet.create({
   title: { fontWeight: '700' },
   odometer: { marginTop: 24, borderRadius: 20 },
   cardContent: { padding: 20, gap: 16 },
+  gallery: { marginTop: 24, gap: 8 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginVertical: 24 },
   action: { flexGrow: 1 },
   button: { minHeight: 48 },

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, HelperText, ProgressBar, RadioButton, Text, TextInput, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,10 +6,12 @@ import { useRouter } from 'expo-router';
 import { Screen } from '@/src/components/Screen';
 import { MotorcycleColorPicker } from '@/src/components/MotorcycleColorPicker';
 import { MotorcyclePhotoPicker } from '@/src/components/MotorcyclePhotoPicker';
+import { useDetectedVehicleColor } from '@/src/components/useDetectedVehicleColor';
 import { MOTORCYCLE_COLORS, type MotorcycleColor } from '@/src/data/motorcycle-colors';
 import { useAppStore } from '@/src/store/app.store';
 import { formatIntegerInput, parseIntegerInput } from '@/src/domain/integer-input';
 import type { MotorcycleType } from '@/src/domain/types';
+import { VEHICLE_TYPE_LABELS } from '@/src/domain/vehicle';
 import { persistMotorcyclePhoto, removeMotorcyclePhoto } from '@/src/services/motorcycle-photo';
 import { CARD_SHADOW } from '@/src/theme/theme';
 
@@ -29,6 +31,11 @@ export default function AddMotorcycleScreen() {
   const [odometer, setOdometer] = useState('0');
   const [color, setColor] = useState<MotorcycleColor>(MOTORCYCLE_COLORS[0]);
   const [photoUri, setPhotoUri] = useState('');
+  const [colorChosen, setColorChosen] = useState(false);
+  const detected = useDetectedVehicleColor(photoUri);
+  useEffect(() => {
+    if (detected.color && !colorChosen) setColor(detected.color);
+  }, [detected.color, colorChosen]);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -75,7 +82,7 @@ export default function AddMotorcycleScreen() {
       router.replace('/');
     } catch {
       removeMotorcyclePhoto(savedPhotoUri);
-      setError('Motor belum tersimpan. Coba lagi.');
+      setError('Kendaraan belum tersimpan. Coba lagi.');
     } finally {
       setSaving(false);
     }
@@ -101,16 +108,16 @@ export default function AddMotorcycleScreen() {
           {step === 1 ? (
             <>
               <View style={styles.heading}>
-                <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>Motor apa yang Anda kendarai?</Text>
-                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Mulai dari identitas motor Anda.</Text>
+                <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>Kendaraan apa yang Anda pakai?</Text>
+                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Mulai dari identitas kendaraan Anda.</Text>
               </View>
               <View style={sectionStyle}>
                 <View>
-                  <TextInput label="Merek" accessibilityLabel="Merek" mode="outlined" value={brand} onChangeText={setBrand} placeholder="Contoh: Yamaha" error={submitted && !brand.trim()} />
+                  <TextInput label="Merek" accessibilityLabel="Merek" mode="outlined" value={brand} onChangeText={setBrand} placeholder="Contoh: Yamaha atau Toyota" error={submitted && !brand.trim()} />
                   {submitted && !brand.trim() ? <HelperText type="error">Merek wajib diisi.</HelperText> : null}
                 </View>
                 <View>
-                  <TextInput label="Model" accessibilityLabel="Model" mode="outlined" value={model} onChangeText={setModel} placeholder="Contoh: NMAX" error={submitted && !model.trim()} />
+                  <TextInput label="Model" accessibilityLabel="Model" mode="outlined" value={model} onChangeText={setModel} placeholder="Contoh: NMAX atau Avanza" error={submitted && !model.trim()} />
                   {submitted && !model.trim() ? <HelperText type="error">Model wajib diisi.</HelperText> : null}
                 </View>
                 <TextInput label="Varian (opsional)" accessibilityLabel="Varian (opsional)" mode="outlined" value={variant} onChangeText={setVariant} />
@@ -124,7 +131,7 @@ export default function AddMotorcycleScreen() {
               </View>
               <View style={sectionStyle}>
                 <View>
-                  <TextInput label="Nama panggilan (opsional)" accessibilityLabel="Nama panggilan (opsional)" mode="outlined" value={nickname} onChangeText={setNickname} placeholder={model || 'Nama motor'} />
+                  <TextInput label="Nama panggilan (opsional)" accessibilityLabel="Nama panggilan (opsional)" mode="outlined" value={nickname} onChangeText={setNickname} placeholder={model || 'Nama kendaraan'} />
                   <HelperText type="info">Jika kosong, nama model digunakan.</HelperText>
                 </View>
                 <View>
@@ -133,11 +140,13 @@ export default function AddMotorcycleScreen() {
                 </View>
               </View>
               <View style={sectionStyle}>
-                <Text variant="titleMedium">Jenis motor</Text>
+                <Text variant="titleMedium">Jenis kendaraan</Text>
                 <RadioButton.Group value={type} onValueChange={(value) => setType(value as MotorcycleType)}>
                   <RadioButton.Item label="Skuter" value="scooter" />
                   <RadioButton.Item label="Bebek" value="cub" />
-                  <RadioButton.Item label="Manual" value="manual" />
+                  <RadioButton.Item label="Motor manual" value="manual" />
+                  <RadioButton.Item label="Motor sport" value="sport" />
+                  <RadioButton.Item label="Mobil" value="car" />
                 </RadioButton.Group>
               </View>
             </>
@@ -145,7 +154,7 @@ export default function AddMotorcycleScreen() {
             <>
               <View style={styles.heading}>
                 <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>Berapa kilometer saat ini?</Text>
-                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Lihat angka odometer di panel motor, bukan trip meter. Anda bisa memperbaruinya kapan saja.</Text>
+                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Lihat angka odometer di panel instrumen, bukan trip meter. Anda bisa memperbaruinya kapan saja.</Text>
               </View>
               <View style={sectionStyle}>
                 <TextInput label="Odometer saat ini" accessibilityLabel="Odometer saat ini" mode="outlined" value={odometer} onChangeText={(value) => setOdometer(formatIntegerInput(value))} keyboardType="number-pad" right={<TextInput.Affix text="km" />} error={submitted && invalidOdometer} />
@@ -155,24 +164,24 @@ export default function AddMotorcycleScreen() {
           ) : (
             <>
               <View style={styles.heading}>
-                <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>Pilih warna motor</Text>
-                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Warna ini membantu Anda mengenali motor di garage.</Text>
+                <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>Pilih warna kendaraan</Text>
+                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Warna ini membantu Anda mengenali kendaraan di Garasi.</Text>
               </View>
-              <MotorcycleColorPicker selected={color} onSelect={setColor} />
+              <MotorcycleColorPicker selected={color} detected={detected} onSelect={(value) => { setColorChosen(true); setColor(value); }} />
               <MotorcyclePhotoPicker value={photoUri} onChange={setPhotoUri} disabled={saving} />
               <View style={sectionStyle}>
-                <Text variant="titleMedium">Ringkasan motor</Text>
+                <Text variant="titleMedium">Ringkasan kendaraan</Text>
                 <Text variant="headlineSmall" style={styles.title}>{suggestedNickname}</Text>
                 <Text variant="bodyLarge">{brand} {model}{variant ? ` ${variant}` : ''}</Text>
                 <Text variant="bodyMedium">
-                  {type === 'scooter' ? 'Skuter' : type === 'cub' ? 'Bebek' : 'Manual'}{year ? ` / ${year}` : ''} / {color.name}
+                  {VEHICLE_TYPE_LABELS[type]}{year ? ` / ${year}` : ''} / {color.name}
                 </Text>
                 <Text variant="bodyLarge">{odometerValue?.toLocaleString('id-ID') ?? '0'} km</Text>
               </View>
             </>
           )}
           {error ? <HelperText type="error" accessibilityLiveRegion="polite">{error}</HelperText> : null}
-          <Button mode="contained" onPress={next} loading={saving} disabled={saving} contentStyle={styles.button}>{step === 4 ? 'Simpan motor' : 'Lanjut'}</Button>
+          <Button mode="contained" onPress={next} loading={saving} disabled={saving} contentStyle={styles.button}>{step === 4 ? 'Simpan kendaraan' : 'Lanjut'}</Button>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

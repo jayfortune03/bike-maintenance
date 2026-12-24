@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import { Screen } from '@/src/components/Screen';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { SectionTitle } from '@/src/components/SectionTitle';
+import { autoTrackSupported, disableAutoTrack, enableAutoTrack } from '@/src/services/auto-trip';
 import { notificationPermissionLabel } from '@/src/services/notifications';
 import { useAppStore } from '@/src/store/app.store';
 import { CARD_SHADOW, LAYOUT, RADII, SPACING } from '@/src/theme/theme';
@@ -25,6 +26,9 @@ export default function SettingsScreen() {
   const setThemeMode = useAppStore((state) => state.setThemeMode);
   const setAccent = useAppStore((state) => state.setUseMotorcycleAccent);
   const resetData = useAppStore((state) => state.resetData);
+  const setAutoTrack = useAppStore((state) => state.setAutoTrack);
+  const [autoTrackBusy, setAutoTrackBusy] = useState(false);
+  const [autoTrackError, setAutoTrackError] = useState('');
   const [resetVisible, setResetVisible] = useState(false);
   const [settingsError, setSettingsError] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -45,6 +49,26 @@ export default function SettingsScreen() {
     return () => { active = false; subscription.remove(); };
   }, []);
 
+  const toggleAutoTrack = async () => {
+    if (autoTrackBusy) return;
+    setAutoTrackBusy(true);
+    setAutoTrackError('');
+    try {
+      if (preferences.autoTrack) {
+        await disableAutoTrack();
+        setAutoTrack(false);
+      } else {
+        setAutoTrack(true);
+        await enableAutoTrack();
+      }
+    } catch (cause) {
+      setAutoTrack(false);
+      setAutoTrackError(cause instanceof Error ? cause.message : 'Catat otomatis belum dapat diaktifkan.');
+    } finally {
+      setAutoTrackBusy(false);
+    }
+  };
+
   const openDeviceSettings = async () => {
     setSettingsError(false);
     try {
@@ -59,7 +83,7 @@ export default function SettingsScreen() {
       <ScreenHeader icon="cog-outline" title="Pengaturan" description="Atur tampilan, izin perangkat, dan data lokal." />
 
       <View style={[styles.grid, wide && styles.gridWide]}>
-        <View style={styles.column}>
+        <View style={[styles.column, wide && styles.columnWide]}>
           <SectionTitle description="Tema tetap mengikuti preferensi perangkat jika dipilih.">Tampilan</SectionTitle>
           <View style={surface}>
             <Text variant="titleSmall">Mode warna</Text>
@@ -85,8 +109,8 @@ export default function SettingsScreen() {
 
             <TouchableRipple
               accessibilityRole="switch"
-              accessibilityLabel="Warna motor aktif"
-              accessibilityHint="Aksen aplikasi mengikuti warna motor yang dipilih."
+              accessibilityLabel="Warna kendaraan aktif"
+              accessibilityHint="Ganti aksen amber aplikasi dengan warna kendaraan yang dipilih."
               accessibilityState={{ checked: preferences.useMotorcycleAccent }}
               onPress={() => setAccent(!preferences.useMotorcycleAccent)}
               style={[styles.settingRow, styles.divided, { borderTopColor: theme.colors.outlineVariant }]}
@@ -94,8 +118,8 @@ export default function SettingsScreen() {
               <View style={styles.row}>
                 <View style={[styles.rowIcon, { backgroundColor: theme.colors.surfaceVariant }]}><MaterialCommunityIcons name="palette-outline" size={22} color={theme.colors.onSurfaceVariant} /></View>
                 <View style={styles.copy}>
-                  <Text variant="titleSmall">Warna motor aktif</Text>
-                  <Text variant="bodyMedium" style={[muted, styles.detail]}>Aksen mengikuti motor yang sedang dipilih.</Text>
+                  <Text variant="titleSmall">Warna kendaraan aktif</Text>
+                  <Text variant="bodyMedium" style={[muted, styles.detail]}>Ganti aksen amber dengan warna kendaraan yang sedang dipilih.</Text>
                 </View>
                 <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Switch accessible={false} focusable={false} value={preferences.useMotorcycleAccent} /></View>
               </View>
@@ -103,7 +127,7 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        <View style={styles.column}>
+        <View style={[styles.column, wide && styles.columnWide]}>
           <SectionTitle description="Notifikasi dikelola oleh sistem perangkat.">Perangkat & privasi</SectionTitle>
           <View style={surface}>
             <View style={styles.row}>
@@ -127,32 +151,55 @@ export default function SettingsScreen() {
         </View>
       </View>
 
-      <SectionTitle description="Opsional: akses motor bersama atau salin motor pilihan.">Akun</SectionTitle>
+      <SectionTitle description="Perjalanan terdeteksi dari GPS, lalu kamu pilih kendaraannya.">Perjalanan</SectionTitle>
+      <View style={surface}>
+        <TouchableRipple
+          accessibilityRole="switch"
+          accessibilityLabel="Catat perjalanan otomatis"
+          accessibilityState={{ checked: preferences.autoTrack, disabled: !autoTrackSupported || autoTrackBusy }}
+          disabled={!autoTrackSupported || autoTrackBusy}
+          onPress={() => { void toggleAutoTrack(); }}
+        >
+          <View style={styles.row}>
+            <View style={[styles.rowIcon, { backgroundColor: theme.colors.surfaceVariant }]}><MaterialCommunityIcons name="map-marker-path" size={22} color={theme.colors.onSurfaceVariant} /></View>
+            <View style={styles.copy}>
+              <Text variant="titleSmall">Catat perjalanan otomatis</Text>
+              <Text variant="bodyMedium" style={[muted, styles.detail]}>
+                {autoTrackSupported ? 'Mulai mencatat saat kecepatan di atas 15 km/j dan berhenti setelah diam 4 menit. Butuh izin lokasi "Selalu" dan memakai sedikit baterai.' : 'Tersedia di aplikasi Android atau iOS.'}
+              </Text>
+            </View>
+            <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Switch accessible={false} focusable={false} value={preferences.autoTrack} disabled={!autoTrackSupported || autoTrackBusy} /></View>
+          </View>
+        </TouchableRipple>
+        {autoTrackError ? <Text variant="bodyMedium" accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.message, { color: theme.colors.error }]}>{autoTrackError}</Text> : null}
+      </View>
+
+      <SectionTitle description="Opsional: akses kendaraan bersama atau salin kendaraan pilihan.">Akun</SectionTitle>
       <View style={[surface, styles.dataCard]}>
         <View style={[styles.rowIcon, { backgroundColor: theme.colors.primaryContainer }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><MaterialCommunityIcons name="account-circle-outline" size={22} color={theme.colors.onPrimaryContainer} /></View>
-        <View style={styles.copy}>
+        <View style={styles.dataCopy}>
           <Text variant="titleMedium">Akun & garasi bersama</Text>
-          <Text variant="bodyMedium" style={[muted, styles.detail]}>Masuk untuk memilih garasi bersama atau salinan motor lokal.</Text>
+          <Text variant="bodyMedium" style={[muted, styles.detail]}>Masuk untuk memilih garasi bersama atau salinan kendaraan lokal.</Text>
         </View>
         <Button mode="contained" icon="arrow-right" onPress={() => router.push('/account')} contentStyle={styles.button}>Buka akun</Button>
       </View>
 
       <SectionTitle description="Tindakan ini menghapus seluruh catatan dari perangkat.">Data aplikasi</SectionTitle>
       <View style={[surface, styles.dataCard]}>
-        <View style={styles.copy}>
+        <View style={styles.dataCopy}>
           <Text variant="titleMedium">Mulai dari awal</Text>
-          <Text variant="bodyMedium" style={[muted, styles.detail]}>Motor, riwayat, jadwal, dan pengingat akan dihapus setelah integrasi perangkat berhasil dibersihkan.</Text>
+          <Text variant="bodyMedium" style={[muted, styles.detail]}>Kendaraan, riwayat, jadwal, dan pengingat akan dihapus setelah integrasi perangkat berhasil dibersihkan.</Text>
         </View>
         <Button mode="outlined" textColor={theme.colors.error} onPress={() => setResetVisible(true)} contentStyle={styles.button}>Reset data aplikasi</Button>
       </View>
 
-      <Text variant="bodySmall" style={[styles.about, muted]}>Motor Care menyimpan Garasi di perangkat. Salinan ke akun selalu opsional dan memerlukan konfirmasi.</Text>
+      <Text variant="bodySmall" style={[styles.about, muted]}>Kilora menyimpan Garasi di perangkat. Salinan ke akun selalu opsional dan memerlukan konfirmasi.</Text>
 
       <Portal>
         <Dialog visible={resetVisible} onDismiss={() => { if (!resetting) setResetVisible(false); }} style={styles.dialog}>
           <Dialog.Title>Reset semua data?</Dialog.Title>
           <Dialog.Content>
-            <Text variant="bodyMedium">Semua motor, riwayat, dan pengingat akan dihapus. Pengaturan tampilan juga kembali ke awal. Tindakan ini tidak dapat dibatalkan.</Text>
+            <Text variant="bodyMedium">Semua kendaraan, riwayat, dan pengingat akan dihapus. Pengaturan tampilan juga kembali ke awal. Tindakan ini tidak dapat dibatalkan.</Text>
             {resetError ? <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.colors.error }]}>{resetError}</Text> : null}
           </Dialog.Content>
           <Dialog.Actions style={styles.dialogActions}>
@@ -181,7 +228,8 @@ const styles = StyleSheet.create({
   surface: { borderWidth: 1, borderRadius: RADII.card, padding: SPACING.xl },
   grid: { gap: SPACING.lg },
   gridWide: { flexDirection: 'row', alignItems: 'flex-start' },
-  column: { flex: 1, minWidth: 0 },
+  column: { minWidth: 0 },
+  columnWide: { flex: 1 },
   copy: { flex: 1, minWidth: 0 },
   themeOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginTop: SPACING.lg },
   themeOption: { flexGrow: 1, flexBasis: 92, minHeight: SPACING.touch, borderRadius: RADII.control, overflow: 'hidden' },
@@ -194,7 +242,8 @@ const styles = StyleSheet.create({
   button: { minHeight: SPACING.touch },
   deviceButton: { marginTop: SPACING.lg },
   message: { marginTop: SPACING.md },
-  dataCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACING.xl },
+  dataCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACING.lg },
+  dataCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 0 },
   about: { textAlign: 'center', marginTop: SPACING.xxl },
   dialog: { width: '90%', maxWidth: 480, alignSelf: 'center' },
   dialogActions: { flexWrap: 'wrap' },

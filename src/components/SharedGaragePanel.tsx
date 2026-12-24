@@ -1,94 +1,62 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import * as z from 'zod';
-import { AppState, Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useIsFocused } from '@react-navigation/native';
 import { Button, HelperText, Text, useTheme } from 'react-native-paper';
-import type { RemoteMotorcycle, SharedInvitation } from '@/src/auth/contracts';
+import type { SharedInvitation } from '@/src/auth/contracts';
 import { ApiClientError, SessionExpiredError, StaleSessionError } from '@/src/auth/errors';
 import { accountApi, authSession } from '@/src/auth/runtime';
+import { useSharedMotorcycles } from '@/src/auth/useSharedMotorcycles';
 import { SectionTitle } from '@/src/components/SectionTitle';
-import { currentMembershipRole } from '@/src/domain/shared-motorcycle';
+import { SharedMotorcycleCard } from '@/src/components/SharedMotorcycleCard';
 import { CARD_SHADOW, RADII, SPACING } from '@/src/theme/theme';
-
-function roleLabel(motorcycle: RemoteMotorcycle): string {
-  const role = currentMembershipRole(motorcycle);
-  switch (role) {
-    case 'OWNER': return 'Pemilik';
-    case 'EDITOR': return 'Editor';
-    case 'VIEWER': return 'Pembaca';
-    case undefined: return 'Anggota';
-    default: {
-      const unreachable: never = role;
-      return unreachable;
-    }
-  }
-}
-
-function loadMessage(error: ApiClientError | z.ZodError): string {
-  if (error instanceof z.ZodError) return 'Data garasi bersama dari server tidak dapat dibaca.';
-  if (error.kind === 'network') return 'Garasi bersama belum dapat dijangkau. Garasi lokal tetap tersedia.';
-  return 'Garasi bersama belum dapat dimuat.';
-}
 
 export function SharedGaragePanel({ userId }: { readonly userId: string }) {
   const router = useRouter();
-  const isFocused = useIsFocused();
   const theme = useTheme();
+  const shared = useSharedMotorcycles();
   const request = useRef(0);
-  const [motorcycles, setMotorcycles] = useState<readonly RemoteMotorcycle[]>([]);
   const [invitations, setInvitations] = useState<readonly SharedInvitation[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [invitationsLoading, setInvitationsLoading] = useState(true);
   const [acceptingId, setAcceptingId] = useState<string>();
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<{ readonly text: string; readonly type: 'info' | 'error' }>();
   const surface = [styles.surface, CARD_SHADOW, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }];
+  const muted = { color: theme.colors.onSurfaceVariant };
 
-  const refresh = useCallback(async () => {
+  const refreshInvitations = useCallback(async () => {
     const currentRequest = ++request.current;
-    setLoading(true);
-    setMessage('');
+    setInvitationsLoading(true);
     try {
-      const [nextMotorcycles, nextInvitations] = await Promise.all([
-        accountApi.listMotorcycles(),
-        accountApi.listInvitations(),
-      ]);
+      const next = await accountApi.listInvitations();
       if (currentRequest !== request.current || authSession.accountId !== userId) return;
-      setMotorcycles(nextMotorcycles);
-      setInvitations(nextInvitations);
+      setInvitations(next);
     } catch (error) {
       if (currentRequest !== request.current || authSession.accountId !== userId || error instanceof StaleSessionError || error instanceof SessionExpiredError) return;
-      if (error instanceof ApiClientError || error instanceof z.ZodError) setMessage(loadMessage(error));
+      if (error instanceof ApiClientError || error instanceof z.ZodError) setMessage({ text: 'Undangan belum dapat dimuat.', type: 'error' });
       else throw error;
     } finally {
-      if (currentRequest === request.current && authSession.accountId === userId) setLoading(false);
+      if (currentRequest === request.current && authSession.accountId === userId) setInvitationsLoading(false);
     }
   }, [userId]);
 
   useFocusEffect(useCallback(() => {
-    void refresh();
+    void refreshInvitations();
     return () => { ++request.current; };
-  }, [refresh]));
-
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && isFocused) void refresh();
-    });
-    return () => subscription.remove();
-  }, [isFocused, refresh]);
+  }, [refreshInvitations]));
 
   const accept = async (invitation: SharedInvitation) => {
     if (acceptingId) return;
     setAcceptingId(invitation.id);
-    setMessage('');
+    setMessage(undefined);
     try {
       await accountApi.acceptInvitation(invitation.id);
       if (authSession.accountId !== userId) return;
-      await refresh();
-      if (authSession.accountId === userId) setMessage(`Undangan untuk ${invitation.motorcycleName} diterima.`);
+      await Promise.all([refreshInvitations(), shared.refresh()]);
+      if (authSession.accountId === userId) setMessage({ text: `Undangan untuk ${invitation.motorcycleName} diterima. Kendaraan ini sekarang muncul di Garasi.`, type: 'info' });
     } catch (error) {
       if (error instanceof StaleSessionError || error instanceof SessionExpiredError) return;
-      if (error instanceof ApiClientError || error instanceof z.ZodError) setMessage('Undangan belum dapat diterima. Coba lagi.');
+      if (error instanceof ApiClientError || error instanceof z.ZodError) setMessage({ text: 'Undangan belum dapat diterima. Coba lagi.', type: 'error' });
       else throw error;
     } finally {
       if (authSession.accountId === userId) setAcceptingId(undefined);
@@ -97,63 +65,56 @@ export function SharedGaragePanel({ userId }: { readonly userId: string }) {
 
   return (
     <>
-      <SectionTitle description="Undangan hanya menambahkan akses akun ini; Garasi lokal tidak berubah.">Undangan bersama</SectionTitle>
-      <View style={surface}>
-        {loading ? <HelperText type="info" visible>Memuat undangan...</HelperText> : null}
-        {!loading && !invitations.length ? <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Tidak ada undangan yang menunggu.</Text> : null}
-        <View style={styles.list}>
+      <View style={[styles.info, { backgroundColor: theme.colors.surfaceVariant }]}>
+        <MaterialCommunityIcons name="information-outline" size={20} color={theme.colors.onSurface} />
+        <Text variant="bodySmall" style={[styles.infoText, { color: theme.colors.onSurface }]}>
+          Kendaraan bersama disimpan di akun, bukan di perangkat. Laporan kondisi terlihat oleh semua anggota, dan kendaraan ini juga tampil di tab Garasi dengan label Bersama.
+        </Text>
+      </View>
+
+      {invitations.length > 0 || invitationsLoading ? (
+        <>
+          <SectionTitle description="Terima untuk menambahkan kendaraan ke Garasi kamu.">Undangan</SectionTitle>
+          {invitationsLoading && !invitations.length ? <HelperText type="info" visible>Memuat undangan...</HelperText> : null}
           {invitations.map((invitation) => (
-            <View key={invitation.id} style={[styles.row, { backgroundColor: theme.colors.surfaceVariant }]}>
+            <View key={invitation.id} style={[surface, styles.invitation]}>
               <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.icon, { backgroundColor: theme.colors.primaryContainer }]}>
                 <MaterialCommunityIcons name="account-multiple-plus-outline" size={22} color={theme.colors.onPrimaryContainer} />
               </View>
               <View style={styles.copy}>
                 <Text variant="titleSmall">{invitation.motorcycleName}</Text>
-                <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>Seseorang mengundang Anda ke garasi bersama.</Text>
+                <Text variant="bodySmall" style={muted}>Undangan garasi bersama</Text>
               </View>
-              <Button loading={acceptingId === invitation.id} disabled={acceptingId !== undefined} onPress={() => { void accept(invitation); }} contentStyle={styles.button}>Terima</Button>
+              <Button mode="contained" compact loading={acceptingId === invitation.id} disabled={acceptingId !== undefined} onPress={() => { void accept(invitation); }} contentStyle={styles.button}>Terima</Button>
             </View>
           ))}
-        </View>
-        {message ? <HelperText type={message.includes('diterima') ? 'info' : 'error'} visible accessibilityRole="alert" accessibilityLiveRegion="polite">{message}</HelperText> : null}
-      </View>
+        </>
+      ) : null}
+      {message ? <HelperText type={message.type} visible accessibilityRole="alert" accessibilityLiveRegion="polite">{message.text}</HelperText> : null}
 
-      <SectionTitle description="Data ini berasal dari akun dan tidak disalin ke Garasi lokal." action="Muat ulang" onAction={() => { void refresh(); }}>Garasi bersama</SectionTitle>
-      <View style={surface}>
-        {loading ? <HelperText type="info" visible>Memuat motor bersama...</HelperText> : null}
-        {!loading && !message && !motorcycles.length ? <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Belum ada motor bersama di akun ini.</Text> : null}
-        <View style={styles.list}>
-          {motorcycles.map((motorcycle) => (
-            <Pressable
-              key={motorcycle.id}
-              accessibilityRole="button"
-              accessibilityLabel={`${motorcycle.name}, ${motorcycle.odometerKm.toLocaleString('id-ID')} kilometer, peran ${roleLabel(motorcycle)}`}
-              accessibilityHint="Buka riwayat kondisi motor"
-              onPress={() => router.push({ pathname: '/shared/[id]', params: { id: motorcycle.id } })}
-              style={({ pressed }) => [styles.motorcycle, { backgroundColor: theme.colors.surfaceVariant, opacity: pressed ? 0.78 : 1 }]}
-            >
-              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.icon, { backgroundColor: theme.colors.primaryContainer }]}>
-                <MaterialCommunityIcons name="motorbike" size={24} color={theme.colors.onPrimaryContainer} />
-              </View>
-              <View style={styles.copy}>
-                <Text variant="titleMedium">{motorcycle.name}</Text>
-                <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{motorcycle.odometerKm.toLocaleString('id-ID')} km · {roleLabel(motorcycle)}</Text>
-              </View>
-              <MaterialCommunityIcons name="chevron-right" size={24} color={theme.colors.onSurfaceVariant} />
-            </Pressable>
-          ))}
+      <SectionTitle description="Ketuk untuk melihat riwayat kondisi atau mengundang anggota." action="Muat ulang" onAction={() => { void shared.refresh(); }}>Kendaraan bersama</SectionTitle>
+      {shared.loading && !shared.motorcycles.length ? <HelperText type="info" visible>Memuat kendaraan bersama...</HelperText> : null}
+      {shared.message ? <HelperText type="error" visible accessibilityRole="alert">{shared.message}</HelperText> : null}
+      {!shared.loading && !shared.message && !shared.motorcycles.length ? (
+        <View style={surface}>
+          <Text variant="titleSmall">Belum ada kendaraan bersama</Text>
+          <Text variant="bodySmall" style={[muted, styles.emptyDetail]}>Minta pemilik kendaraan mengundang email akun ini, lalu terima undangannya di sini.</Text>
         </View>
-      </View>
+      ) : null}
+      {shared.motorcycles.map((motorcycle) => (
+        <SharedMotorcycleCard key={motorcycle.id} motorcycle={motorcycle} onPress={() => router.push({ pathname: '/shared/[id]', params: { id: motorcycle.id } })} />
+      ))}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  surface: { borderWidth: 1, borderRadius: RADII.card, padding: SPACING.xl },
-  list: { gap: SPACING.sm },
-  row: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: SPACING.md, borderRadius: RADII.compact, padding: SPACING.md },
-  motorcycle: { minHeight: 80, flexDirection: 'row', alignItems: 'center', gap: SPACING.md, borderRadius: RADII.compact, padding: SPACING.md },
-  icon: { width: SPACING.touch, height: SPACING.touch, borderRadius: RADII.control, alignItems: 'center', justifyContent: 'center' },
-  copy: { flex: 1, minWidth: 0, gap: SPACING.xs },
-  button: { minHeight: SPACING.touch },
+  surface: { borderWidth: 1, borderRadius: RADII.card, padding: SPACING.lg },
+  info: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.md, borderRadius: RADII.card, padding: SPACING.lg, marginBottom: SPACING.sm },
+  infoText: { flex: 1 },
+  invitation: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, marginBottom: SPACING.md },
+  icon: { width: 44, height: 44, borderRadius: RADII.pill, alignItems: 'center', justifyContent: 'center' },
+  copy: { flex: 1, minWidth: 0, gap: 2 },
+  button: { minHeight: 40 },
+  emptyDetail: { marginTop: SPACING.xs },
 });

@@ -14,13 +14,6 @@ export function ScreenHeader({ icon, title, description }: ScreenHeaderProps) {
 
   return (
     <View style={styles.header}>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={[styles.icon, { backgroundColor: theme.colors.primaryContainer }]}
-      >
-        <MaterialCommunityIcons name={icon} size={24} color={theme.colors.onPrimaryContainer} />
-      </View>
       <View style={styles.copy}>
         <Text accessibilityRole="header" variant="headlineSmall">
           {title}
@@ -29,13 +22,20 @@ export function ScreenHeader({ icon, title, description }: ScreenHeaderProps) {
           {description}
         </Text>
       </View>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.icon, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]}
+      >
+        <MaterialCommunityIcons name={icon} size={20} color={theme.colors.onSurface} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: SPACING.lg, marginBottom: SPACING.xxl },
-  icon: { width: SPACING.touch, height: SPACING.touch, borderRadius: RADII.compact, alignItems: 'center', justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.lg, marginBottom: SPACING.xxl },
+  icon: { width: 44, height: 44, borderRadius: RADII.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, minWidth: 0 },
   description: { marginTop: SPACING.xs },
 });

@@ -7,6 +7,8 @@ import { MotorcycleCard } from '@/src/components/MotorcycleCard';
 import { Screen } from '@/src/components/Screen';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { SectionTitle } from '@/src/components/SectionTitle';
+import { SharedMotorcycleCard } from '@/src/components/SharedMotorcycleCard';
+import { useSharedMotorcycles } from '@/src/auth/useSharedMotorcycles';
 import { useAppStore } from '@/src/store/app.store';
 import { CARD_SHADOW, LAYOUT, RADII, SPACING } from '@/src/theme/theme';
 
@@ -18,26 +20,27 @@ export default function GarageScreen() {
   const motorcycles = useAppStore((state) => state.motorcycles);
   const activeId = useAppStore((state) => state.activeMotorcycleId);
   const setActive = useAppStore((state) => state.setActiveMotorcycle);
+  const shared = useSharedMotorcycles();
   const surface = [styles.surface, CARD_SHADOW, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }];
 
   return (
     <Screen>
-      <ScreenHeader icon="garage-variant" title="Garasi" description="Pilih motor aktif atau buka detail kendaraan." />
+      <ScreenHeader icon="garage-variant" title="Garasi" description="Pilih kendaraan aktif atau buka detail kendaraan." />
 
       {motorcycles.length > 0 ? (
         <>
           <View style={[surface, styles.summary]}>
             <View style={styles.summaryCopy}>
-              <Text variant="labelMedium" style={{ color: theme.colors.primary }}>KOLEKSI MOTOR</Text>
-              <Text variant="titleLarge" style={styles.summaryTitle}>{motorcycles.length} motor tersimpan</Text>
-              <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Motor aktif menentukan warna aksen dan jadwal yang ditampilkan.</Text>
+              <Text variant="labelMedium" style={{ color: theme.colors.primary }}>KOLEKSI KENDARAAN</Text>
+              <Text variant="titleLarge" style={styles.summaryTitle}>{motorcycles.length} kendaraan tersimpan</Text>
+              <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Kendaraan aktif menentukan jadwal dan odometer yang tampil di Beranda.</Text>
             </View>
             <View style={[styles.summaryIcon, { backgroundColor: theme.colors.primaryContainer }]}>
               <MaterialCommunityIcons name="motorbike" size={30} color={theme.colors.onPrimaryContainer} />
             </View>
           </View>
 
-          <SectionTitle description="Ketuk kartu untuk menjadikannya aktif dan melihat detail.">Motor saya</SectionTitle>
+          <SectionTitle description="Ketuk kartu untuk menjadikannya aktif dan melihat detail.">Kendaraan saya</SectionTitle>
           <View style={[styles.list, wide && styles.listWide]}>
             {motorcycles.map((motorcycle, index) => (
               <View key={motorcycle.id} style={[styles.item, wide && styles.itemWide]}>
@@ -55,7 +58,7 @@ export default function GarageScreen() {
           </View>
 
           <Button icon="plus" mode="contained" onPress={() => router.push('/motorcycle/add')} contentStyle={styles.buttonContent} style={styles.add}>
-            Tambah motor
+            Tambah kendaraan
           </Button>
         </>
       ) : (
@@ -63,12 +66,26 @@ export default function GarageScreen() {
           <EmptyState
             icon="garage-open-variant"
             title="Garasi masih kosong"
-            description="Tambahkan motor agar odometer, jadwal perawatan, dan pengingat bisa dicatat."
-            action="Tambah motor pertama"
+            description="Tambahkan kendaraan agar odometer, jadwal perawatan, dan pengingat bisa dicatat."
+            action="Tambah kendaraan pertama"
             onPress={() => router.push('/motorcycle/add')}
           />
         </View>
       )}
+
+      {shared.signedIn && (shared.motorcycles.length > 0 || shared.message) ? (
+        <>
+          <SectionTitle description="Dari akun kamu, bukan tersimpan di perangkat. Perubahan terlihat oleh semua anggota." action="Kelola" onAction={() => router.push('/account?panel=shared')}>Kendaraan bersama</SectionTitle>
+          {shared.message ? <Text variant="bodySmall" style={{ color: theme.colors.error }}>{shared.message}</Text> : null}
+          <View style={[styles.list, wide && styles.listWide]}>
+            {shared.motorcycles.map((motorcycle) => (
+              <View key={motorcycle.id} style={[styles.item, wide && styles.itemWide]}>
+                <SharedMotorcycleCard motorcycle={motorcycle} onPress={() => router.push({ pathname: '/shared/[id]', params: { id: motorcycle.id } })} />
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
     </Screen>
   );
 }

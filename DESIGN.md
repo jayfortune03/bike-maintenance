@@ -1,55 +1,61 @@
-# Motor Care Design System
+# Kilora Design System
 
 ## 0. Revamp inputs & decisions
 
 - Existing local architecture stays intact: Expo Router, React Native Paper, MaterialCommunityIcons, Zustand, dynamic motorcycle accent, and the current garage store/service flows. Optional account access and explicit local-to-account import sit beside that store and never replace or mutate it.
 - UI/UX Pro Max queries run: `motorcycle maintenance dashboard clean lightweight Indonesian` and the narrower `personal motorcycle care off-white ink teal` design-system query, plus `responsive maintenance dashboard accessibility touch targets --stack react-native`. Adopted: minimal/Swiss hierarchy, semantic Pressables, visible states, reduced motion, responsive reflow, and 48px targets. Rejected: new web fonts, marketing-page sections, dark-only/OLED direction, decorative charts, and extra red/green brand accents.
 - StyleGallery pattern: [`main-with-rail`](https://github.com/changeroa/StyleGallery/blob/main/patterns/split-sidebar/main-with-rail.md) for the wide dashboard. The primary task remains first in reading order, the rail reflows below it, and `Screen` remains the only page scroll owner.
-- Visual direction: warm workshop paper rather than cold dashboard chrome. Off-white canvas, near-black green ink, quiet mineral surfaces, and one accent: the active motorcycle color with restrained teal fallback.
+- Visual direction (owner choice, December 2026): **instrument cluster**. Dark-first with a working light theme, warm-white readouts, one amber backlight accent, and indicator-lamp status colors. Replaces the earlier warm-paper/teal direction.
+- Material (owner choice, December 2026): **liquid glass** over the instrument cluster. Every screen sits on an ambient backdrop (amber glow top-left, blue glow right, `AmbientBackdrop` in `src/components/Glass.tsx`). Cards are translucent `surface` with a hairline edge and an inset top highlight (`CARD_SHADOW`). Chrome that floats over scrolling content (tab capsule, sheets) gets real blur through `GlassFill` (expo-blur) on iOS and web. Android uses a denser frosted tint (`frostedFill`, 0.94) instead, because expo-blur's experimental Android blur ignores rounded clipping, lags while scrolling and renders blank inside Modal sheets. Cards never use real blur, for Android performance. Light and dark use the same structure; only the tint values change.
+- Dial: ENERGY 2 / RHYTHM 2 / MOTION 1.
+- Icon concept (owner choice, December 2026): **K Jalan**. A bold rounded K on a dark gradient tile with a faint amber glow: cream stem, amber leg that doubles as a road with three dark lane dashes. Master: `assets/branding/mark.svg`; in-app copy: `KiloraMark` in `src/components/KiloraWordmark.tsx`. Replaces the earlier wheel + route mark.
 - Primary persona: an everyday Indonesian rider checking the next maintenance action in under a minute. Situational constraints include one-handed use, outdoor glare, limited mechanical knowledge, large text, and reduced motion.
 
 ## 1. Atmosphere & Identity
 
-Motor Care is a calm maintenance companion: useful before decorative, reassuring without hiding uncertainty, and direct about the next action. Its signature is a warm paper-like canvas, ink-forward typography, softly grouped surfaces, and the active motorcycle accent used only where action or selection needs it. The dashboard opens with the rider's motorcycle and oil priority, not generic metrics. Service health stays explicit in Indonesian text rather than relying on alarm-heavy decoration.
+Kilora reads like the rider's own instrument panel: glanceable numbers first, one amber backlight for actions, and indicator colors that riders already understand. The focal surface on Home is an always-dark panel with the odometer and an oil gauge. Identity motif: LCD-style segmented bars for every measured progress (maintenance distance/time, fuel). Service health stays explicit in Indonesian text; color never carries meaning alone.
 
 ## 2. Color
 
-Colors are supplied through the React Native Paper theme in `src/theme/theme.ts`; components consume semantic `theme.colors` roles rather than raw values. The primary ramp is generated from the active motorcycle color by `src/theme/accent.ts` and must preserve WCAG contrast.
+Colors are supplied through the React Native Paper theme in `src/theme/theme.ts`; components consume semantic `theme.colors` roles rather than raw values. The accent ramp comes from `AMBER` (`#FFA62B`) through `src/theme/accent.ts`, which contrast-adjusts it per theme. The settings switch "Warna motor aktif" (default off) swaps amber for the active motorcycle color.
 
 | Role | Token / source | Light | Dark | Usage |
 | --- | --- | --- | --- | --- |
-| Accent | `primary` | Dynamic, fallback `#0F766E` | Dynamic, contrast-adjusted | Primary actions, active navigation, progress |
-| Accent surface | `primaryContainer` | Dynamic pale tint | Dynamic deep tint | Icon wells, selected controls |
-| Page | `background` | `#F5F3EE` | `#101614` | Screen background |
-| Surface | `surface` | `#FFFDF8` | `#18201D` | Cards, sheets, bottom navigation |
-| Surface muted | `surfaceVariant` | `#ECE9E1` | `#25302C` | Tracks, secondary icon wells, selected neutral rows |
-| Text | `onSurface` | `#18201F` | `#F4F3ED` | Titles and body |
-| Text muted | `onSurfaceVariant` | `#596561` | `#B9C2BE` | Metadata and hints |
-| Border strong | `outline` | `#74807B` | `#84918C` | Controls that need visible boundaries |
-| Border subtle | `outlineVariant` | `#DCD8CE` | `#33403B` | Card and divider edges |
-| Status good | `status.good` | `#166534` | `#86EFAC` | Tracked schedule in range |
-| Status soon | `status.soon` | `#7C4A03` | `#FDE68A` | Near due |
-| Status due | `status.due` | `#9A3412` | `#FDBA74` | Due now and primary next action |
-| Status overdue | `status.overdue` | `#991B1B` | `#FCA5A5` | Overdue |
+| Accent | `primary` | Amber darkened to bronze for text contrast | Amber | Primary actions, active tab indicator |
+| Panel accent | `inversePrimary` | Amber | Amber | Actions and readouts on the dark panel, center Ride button |
+| Page | `background` + `backdropColors` | `#EEF0F3` + glows | `#090A0C` + glows | Screen base under the ambient backdrop |
+| Glass card | `surface` | `rgba(255,255,255,0.62)` | `rgba(255,255,255,0.06)` | Cards and choice rows |
+| Glass chrome | `glassColors(theme)` | blur + `rgba(255,255,255,0.8)` | blur + `rgba(22,24,28,0.8)` | Floating tab capsule, sheets (`sheetFill` 0.88) |
+| Surface muted | `surfaceVariant` | `rgba(17,18,20,0.07)` | `rgba(255,255,255,0.08)` | Segment tracks, icon wells, active tab lens |
+| Panel | `panelColors(theme).surface` | `rgba(17,18,20,0.86)` | `rgba(255,255,255,0.07)` | Smoked-glass focal readouts (Home hero, shared hero); text always light |
+| Text | `onSurface` | `#111214` | `#F2EFE8` | Titles and body |
+| Text muted | `onSurfaceVariant` | `#565B62` | `#A1A5AB` | Metadata and hints |
+| Border strong | `outline` | `#83888F` | `#5F656D` | Controls that need visible boundaries |
+| Border subtle | `outlineVariant` | `rgba(17,18,20,0.08)` | `rgba(255,255,255,0.10)` | Glass card and divider edges |
+| Status good | `status.good` | `#15803D` | `#5EE38A` | Indicator green |
+| Status soon | `status.soon` | `#7A5A00` | `#F5D547` | Indicator yellow |
+| Status due | `status.due` | `#B4400E` | `#FF8A4C` | Indicator orange |
+| Status overdue | `status.overdue` | `#B91C1C` | `#FF6B6B` | Indicator red, also `error` |
 | Status unknown | `onSurfaceVariant` | Theme value | Theme value | Missing baseline; never use success green |
-| Scrim | `backdrop` | `rgba(4, 9, 18, 0.52)` | Same | Modal backdrop |
+| Scrim | `backdrop` | `rgba(5, 6, 8, 0.64)` | Same | Modal backdrop |
 
 Rules:
-- Accent is reserved for actions, selection, and measured progress.
-- Teal is the fallback identity, not a second accent when a motorcycle color is active.
-- Selected rows use tonal fill plus a check glyph, never a colored outline.
+- One accent. Amber is for actions, the active tab indicator, and the Ride button; status uses the indicator colors, never amber.
+- Text on amber uses `#0B0C0E` (about 10:1).
+- New installs default to the dark theme; the light theme ships and must pass the same contrast checks.
 - Missing maintenance history is neutral and action-oriented, never green or labelled safe.
 - Error and overdue colors do not replace explanatory text.
 
 ## 3. Typography
 
-React Native Paper's Material 3 system font is the only family; no font dependency is added. Hierarchy comes from size, weight, line height, and whitespace. Numeric values use Indonesian locale formatting and stable alignment within their row.
+Two families. **Barlow Semi Condensed** (`@expo-google-fonts/barlow-semi-condensed`, loaded in `app/_layout.tsx` before the splash hides) is the gauge face: its road-sign DNA keeps large numbers compact and legible at a glance. The system font stays for body and UI text. Numeric values use Indonesian locale formatting.
 
-| Level | Paper variant | Size / line height | Weight | Usage |
+| Level | Paper variant | Size / line height | Family | Usage |
 | --- | --- | --- | --- | --- |
-| Display | `displaySmall` | 40 / 48 | 700 override | Odometer focal value |
-| Page title | `headlineSmall` | 28 / 36 | 700 override | Screen title |
-| Card title | `titleMedium` | 17 / 24 | 700 override | Cards and sections |
+| Display | `displaySmall` | 56 / 58 | Barlow SC Bold | Odometer, ride distance |
+| Page title | `headlineSmall` | 34 / 38 | Barlow SC Bold | Screen title |
+| Readout | `titleLarge` | 24 / 28 | Barlow SC SemiBold | Stats, gauge center |
+| Card title | `titleMedium` | 16 / 22 | System 700 | Cards and sections |
 | Supporting title | `titleSmall` | 14 / 20 | 600-700 override | Compact summaries |
 | Body | `bodyMedium` | 15 / 22 | 400 | Explanations |
 | Metadata | `bodySmall` | 12 / 16 | 400 | Dates, kilometer values, sources |
@@ -80,7 +86,7 @@ The base unit is **4px**. Shared values live in `src/theme/theme.ts` as `SPACING
 - Flexible rows wrap rather than forcing horizontal overflow.
 - Every interactive target is at least 48px high and wide, or uses `hitSlop` to reach that area.
 - Kilometer fields format digits with Indonesian thousand separators while typing and parse them back to integers at the form boundary.
-- Corner radii: 10px status badges, 14px controls/icon wells, 18px compact surfaces, 24px cards, 28px featured surfaces and sheet top corners.
+- Corner radii: 6px badges, 10px controls, 12px compact surfaces, 16px cards, 20px featured panels. Pill shape is reserved for the center Ride button, chips, and small status pills.
 
 ## 5. Components
 
@@ -90,7 +96,7 @@ The base unit is **4px**. Shared values live in `src/theme/theme.ts` as `SPACING
 - **Accessibility**: keyboard insets and handled taps remain enabled.
 
 ### Screen header
-- **Structure**: 48px semantic icon well -> title and one-line purpose statement.
+- **Structure**: Barlow title and one-line purpose statement, with a 44px outlined icon badge on the right.
 - **States**: wraps safely at large text sizes; no decorative action is placed in the title row.
 - **Usage**: shared by dashboard, garage, maintenance, and settings to create a stable entry point.
 
@@ -101,7 +107,7 @@ The base unit is **4px**. Shared values live in `src/theme/theme.ts` as `SPACING
 - **Accessibility**: interactive cards expose button role and a descriptive label.
 
 ### Motorcycle card
-- **Active state**: the whole card uses `primaryContainer`; title, supporting copy, and the persistent check treatment use `onPrimaryContainer` without a colored state border or geometry change.
+- **Active state**: `surface` background with a `primary` border and an "AKTIF" pill in `primaryContainer`, so the motorcycle color tile stays visible.
 - **Inactive state**: the standard `surface` and neutral ink roles remain unchanged.
 
 ### Section title
@@ -149,6 +155,11 @@ The base unit is **4px**. Shared values live in `src/theme/theme.ts` as `SPACING
 
 ### Bottom tabs and swipe canvas
 - **Structure**: headless Expo Router `Tabs` keep all four descriptor-owned pages mounted once in an absolute swipe canvas; each page translates by `(index - position) * width`. The accessible bottom tab list remains the explicit control.
+- **Tab bar**: five slots: Beranda, Garasi, center Ride, Perawatan, Pengaturan. The active tab shows a 20x3 amber indicator above its icon. Ride is a 60px amber circle raised half its height; it pushes the `/ride` stack screen (not a tab, so the map never fights the swipe pager). While a ride records it reads "Aktif" with a red dot.
+
+### Ride
+- **Structure**: `/ride` picks a local or shared motorcycle, then records with GPS (`src/services/ride-tracking.ts`). Live view: map, distance, duration, average and max speed. Finish adds the rounded km to a local odometer, or opens the shared condition sheet prefilled with the new odometer.
+- **Map**: `react-native-maps` on device; `RouteSketch` on web and on Android without a Google Maps key.
 - **States**: finger-tracked neighbor peek, cancelled snap-back, one-tab commit, first/last boundary, vertical-scroll rejection, input/keyboard suppression, tab-press interruption, orientation resize, and reduced-motion direct settle.
 - **Accessibility**: no gesture-only destination; every route remains labelled and reachable through the bottom tab bar. Only the committed page accepts pointers or native accessibility focus; inactive web pages are `aria-hidden` and inert. Taps and vertical scrolling win unless horizontal intent crosses the recognition threshold.
 - **Interaction source**: adapted from beui.dev `tabs`: navigation state changes stay interruptible, the selected tab remains explicit, and reduced motion disables spatial route animation.
@@ -172,7 +183,7 @@ The base unit is **4px**. Shared values live in `src/theme/theme.ts` as `SPACING
 
 ### Shared garage and reports
 - **Structure**: account status -> pending invitations -> shared motorcycle list -> authenticated motorcycle detail -> newest condition reports. `Screen` is the only page scroll owner; condition entry uses the existing bounded `Sheet`.
-- **Separation**: shared motorcycles always come from the authenticated `GET /motorcycles` response and stay in component memory. They never enter the local Zustand garage, change the active local motorcycle, or trigger a private-garage upload.
+- **Separation**: shared motorcycles always come from the authenticated `GET /motorcycles` response (`useSharedMotorcycles`) and stay in component memory. They appear in the Garage tab under "Motor bersama" with a "Bersama · peran" badge and a line saying the data lives in the account, but they never enter the local Zustand garage, change the active local motorcycle, or trigger a private-garage upload.
 - **Invitation states**: loading, empty, pending, accepting, accepted, and failed. Each invitation names the motorcycle and keeps a 48px acceptance action beside explanatory copy.
 - **Shared motorcycle cards**: use the standard surface recipe, motorcycle name, odometer, and current member role. The card is one accessible button; ownership is communicated with text and icon, not color alone.
 - **Detail states**: authorizing, loading, ready, unavailable, and unauthorized. Detail access first re-fetches the current account motorcycle list; report history is requested only after the selected motorcycle is present.
@@ -201,7 +212,7 @@ The base unit is **4px**. Shared values live in `src/theme/theme.ts` as `SPACING
 
 ## 7. Depth & Surface
 
-Strategy: **warm tonal layering plus restrained depth**. Cards use a 1px `outlineVariant` edge and shared `CARD_SHADOW` (`elevation: 1`, web shadow `0 8px 24px rgba(31,41,37,0.08)`). Hierarchy comes primarily from page/surface tonal shift and spacing; shadow is limited to actionable or grouped surfaces. Tracks and icon wells use `surfaceVariant` without shadow. Selected state is a tonal wash plus glyph, never an accent border.
+Strategy: **flat panels and hairlines**. Cards use a 1px `outlineVariant` edge and a near-invisible `CARD_SHADOW` (`elevation: 0`, web `0 1px 0 rgba(0,0,0,0.04)`). Depth comes from the always-dark panel against the page, not from shadow. The only raised element is the center Ride button.
 
 ## 8. Accessibility Constraints & Accepted Debt
 

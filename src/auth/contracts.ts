@@ -64,6 +64,24 @@ export const conditionReportRequestSchema = z.strictObject({
   fuelBars: z.number().int().min(0).max(6),
   note: z.string(),
 }).readonly();
+export const rideRequestSchema = z.strictObject({
+  distanceKm: z.number().int().min(0).max(2000),
+  startedAt: z.iso.datetime(),
+  endedAt: z.iso.datetime(),
+}).readonly();
+export const rideResponseSchema = z.strictObject({
+  motorcycleId: z.uuid(),
+  odometerKm: z.number().int().min(0).max(2_147_483_647),
+}).readonly();
+export const PHOTO_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'] as const;
+export const PHOTO_MAX_BYTES = 10_485_760;
+export const motorcyclePhotoSchema = z.strictObject({
+  id: z.uuid(),
+  createdAt: z.iso.datetime(),
+  uploaderEmail: z.email(),
+  path: z.string().regex(/^photos\/[0-9a-f-]{36}\/content\?expires=\d+&signature=[A-Za-z0-9_-]+$/),
+}).readonly();
+export const motorcyclePhotosSchema = z.array(motorcyclePhotoSchema).readonly();
 const expoPushTokenSchema = z.string().regex(/^Expo(?:nent)?PushToken\[[A-Za-z0-9_-]+\]$/);
 export const pushDeviceRequestSchema = z.strictObject({ token: expoPushTokenSchema }).readonly();
 export const pushDeviceResponseSchema = z.strictObject({ token: expoPushTokenSchema }).readonly();
@@ -76,4 +94,7 @@ export type RemoteMotorcycleRole = RemoteMotorcycle['members'][number]['role'];
 export type SharedInvitation = z.infer<typeof sharedInvitationsSchema>[number];
 export type ConditionReport = z.infer<typeof conditionReportSchema>;
 export type ConditionReportRequest = z.infer<typeof conditionReportRequestSchema>;
+export type RideRequest = z.infer<typeof rideRequestSchema>;
+export type PhotoContentType = typeof PHOTO_CONTENT_TYPES[number];
+export type MotorcyclePhoto = z.infer<typeof motorcyclePhotoSchema>;
 export type AuthMode = 'login' | 'register';

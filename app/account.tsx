@@ -19,14 +19,14 @@ const accountActions = [
     panel: 'shared',
     eyebrow: 'AKSES BERSAMA',
     title: 'Garasi bersama',
-    description: 'Terima undangan, lihat motor bersama, dan buka laporan kondisi.',
+    description: 'Terima undangan, lihat kendaraan bersama, dan buka laporan kondisi.',
     icon: 'account-multiple-outline',
   },
   {
     panel: 'import',
     eyebrow: 'GARASI LOKAL',
     title: 'Salin dari Garasi',
-    description: 'Pilih motor lokal yang ingin disalin ke akun ini.',
+    description: 'Pilih kendaraan lokal yang ingin disalin ke akun ini.',
     icon: 'cloud-upload-outline',
   },
 ] as const;
@@ -42,14 +42,14 @@ export default function AccountScreen() {
   const selectedPanel = panel === 'shared' || panel === 'import' ? panel : undefined;
   const focusedPanel = session.status === 'signed-in' ? selectedPanel : undefined;
   const header = focusedPanel === 'shared'
-    ? { icon: 'account-multiple-outline' as const, title: 'Garasi bersama', description: 'Kelola undangan dan motor yang dibagikan ke akun ini.' }
+    ? { icon: 'account-multiple-outline' as const, title: 'Garasi bersama', description: 'Kelola undangan dan kendaraan yang dibagikan ke akun ini.' }
     : focusedPanel === 'import'
       ? { icon: 'cloud-upload-outline' as const, title: 'Salin dari Garasi', description: 'Pilih salinan tanpa mengubah data di perangkat.' }
       : { icon: 'account-circle-outline' as const, title: 'Akun', description: 'Pilih apa yang ingin dikelola.' };
   const notificationNotice = notification === 'shared-login'
     ? 'Masuk untuk membuka laporan bersama dari notifikasi.'
     : notification === 'unauthorized'
-      ? 'Motor dari notifikasi tidak tersedia untuk akun ini.'
+      ? 'Kendaraan dari notifikasi tidak tersedia untuk akun ini.'
       : notification === 'retry'
         ? 'Laporan dari notifikasi belum dapat diperiksa. Periksa koneksi lalu buka lagi.'
         : '';

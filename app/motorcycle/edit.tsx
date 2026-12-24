@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Screen } from '@/src/components/Screen';
 import { MotorcycleColorPicker } from '@/src/components/MotorcycleColorPicker';
 import { MotorcyclePhotoPicker } from '@/src/components/MotorcyclePhotoPicker';
+import { useDetectedVehicleColor } from '@/src/components/useDetectedVehicleColor';
 import { MOTORCYCLE_COLORS, type MotorcycleColor } from '@/src/data/motorcycle-colors';
 import { useAppStore } from '@/src/store/app.store';
 import { persistMotorcyclePhoto, removeMotorcyclePhoto } from '@/src/services/motorcycle-photo';
@@ -23,6 +24,7 @@ export default function EditMotorcycleScreen() {
   const [model, setModel] = useState(motorcycle?.model ?? '');
   const [color, setColor] = useState<MotorcycleColor>(() => MOTORCYCLE_COLORS.find((item) => item.value === motorcycle?.themeColor) ?? MOTORCYCLE_COLORS[0]);
   const [photoUri, setPhotoUri] = useState(motorcycle?.photoUri ?? '');
+  const detectedColor = useDetectedVehicleColor(photoUri);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -50,7 +52,7 @@ export default function EditMotorcycleScreen() {
 
   if (!motorcycle) return (
     <Screen>
-      <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>Motor tidak ditemukan.</Text>
+      <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>Kendaraan tidak ditemukan.</Text>
       <Button onPress={() => router.back()} contentStyle={styles.button}>Kembali</Button>
     </Screen>
   );
@@ -63,13 +65,13 @@ export default function EditMotorcycleScreen() {
           paddingLeft: Math.max(insets.left, 20),
           paddingRight: Math.max(insets.right, 20),
         }]}>
-          <Button icon="arrow-left" onPress={() => router.back()} style={styles.back} contentStyle={styles.button}>Detail motor</Button>
+          <Button icon="arrow-left" onPress={() => router.back()} style={styles.back} contentStyle={styles.button}>Detail kendaraan</Button>
           <View style={styles.heading}>
-            <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>Edit motor</Text>
-            <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Perbarui identitas, warna, dan foto motor. Riwayat perawatan Anda tetap tersimpan.</Text>
+            <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>Edit kendaraan</Text>
+            <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Perbarui identitas, warna, dan foto kendaraan. Riwayat perawatan Anda tetap tersimpan.</Text>
           </View>
           <View style={[styles.fields, CARD_SHADOW, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]}>
-            <Text variant="titleMedium">Identitas motor</Text>
+            <Text variant="titleMedium">Identitas kendaraan</Text>
             <View>
               <TextInput label="Nama panggilan" accessibilityLabel="Nama panggilan" mode="outlined" value={nickname} onChangeText={setNickname} error={submitted && !nickname.trim()} />
               {submitted && !nickname.trim() ? <HelperText type="error">Nama panggilan wajib diisi.</HelperText> : null}
@@ -83,7 +85,7 @@ export default function EditMotorcycleScreen() {
               {submitted && !model.trim() ? <HelperText type="error">Model wajib diisi.</HelperText> : null}
             </View>
           </View>
-          <MotorcycleColorPicker selected={color} onSelect={setColor} />
+          <MotorcycleColorPicker selected={color} detected={detectedColor} onSelect={setColor} />
           <MotorcyclePhotoPicker value={photoUri} onChange={setPhotoUri} disabled={saving} />
           {error ? <HelperText type="error" accessibilityLiveRegion="polite">{error}</HelperText> : null}
           <Button mode="contained" onPress={save} loading={saving} disabled={saving} contentStyle={styles.button}>Simpan perubahan</Button>

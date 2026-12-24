@@ -1,4 +1,4 @@
-export type MotorcycleType = 'scooter' | 'cub' | 'manual' | 'sport' | 'other';
+export type MotorcycleType = 'scooter' | 'cub' | 'manual' | 'sport' | 'car' | 'other';
 
 export type MaintenanceType =
   | 'engine-oil'
@@ -31,6 +31,7 @@ export interface Motorcycle {
   colorName?: string;
   themeColor: string;
   photoUri?: string;
+  galleryUris?: string[];
   currentOdometer: number;
   purchaseDate?: string;
   plateNumber?: string;
@@ -113,6 +114,7 @@ export type OilReminderPreference = {
 export interface UserPreferences {
   themeMode: ThemeMode;
   useMotorcycleAccent: boolean;
+  autoTrack: boolean;
   oilReminders: Record<string, OilReminderPreference>;
 }
 

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Motor Care",
+    "name": "Kilora",
     "slug": "motorcycle-care",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,8 +19,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Izinkan Motor Care mengakses foto untuk profil motor.",
-          "cameraPermission": "Izinkan Motor Care menggunakan kamera untuk memotret motor.",
+          "photosPermission": "Izinkan Kilora mengakses foto untuk profil kendaraan.",
+          "cameraPermission": "Izinkan Kilora menggunakan kamera untuk memotret kendaraan.",
           "microphonePermission": false
         }
       ],
@@ -30,14 +30,24 @@
           "image": "./assets/branding/splash-light.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#F4F6F9",
+          "backgroundColor": "#EEF0F3",
           "dark": {
             "image": "./assets/branding/splash-dark.png",
-            "backgroundColor": "#0D131D"
+            "backgroundColor": "#090A0C"
           }
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Izinkan Kilora memakai lokasi untuk merekam rute dan jarak perjalanan.",
+          "locationAlwaysAndWhenInUsePermission": "Izinkan Kilora memakai lokasi di latar belakang agar perjalanan tetap tercatat saat layar mati.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
+        }
+      ]
     ],
     "android": {
       "package": "com.motorcare.app",
@@ -45,7 +55,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/adaptive-foreground.png",
         "monochromeImage": "./assets/branding/adaptive-monochrome.png",
-        "backgroundColor": "#2563EB"
+        "backgroundColor": "#0B0C0E"
       },
       "permissions": [
         "POST_NOTIFICATIONS",

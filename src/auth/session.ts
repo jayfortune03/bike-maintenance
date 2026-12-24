@@ -1,6 +1,6 @@
 import { authCredentialsSchema, type AuthCredentials, type AuthMode, type AuthPayload, type SessionUser } from './contracts';
 import { ApiClientError, SessionExpiredError, SessionStorageError, StaleSessionError } from './errors';
-import type { SessionTransport } from './transport';
+import type { ApiMethod, ApiUpload, SessionTransport } from './transport';
 
 export interface RefreshTokenStorage {
   get(): Promise<string | null>;
@@ -133,8 +133,9 @@ export class AuthSession {
 
   async request(input: {
     readonly path: string;
-    readonly method: 'GET' | 'POST';
+    readonly method: ApiMethod;
     readonly json?: unknown;
+    readonly upload?: ApiUpload;
     readonly signal?: AbortSignal;
   }): Promise<unknown> {
     const generation = this.generation;

@@ -51,9 +51,9 @@ export default function MaintenanceScreen() {
   if (!motorcycle) {
     return (
       <Screen>
-        <ScreenHeader icon="wrench-clock-outline" title="Perawatan" description="Jadwal servis dan pengingat untuk motor aktif." />
+        <ScreenHeader icon="wrench-clock-outline" title="Perawatan" description="Jadwal servis dan pengingat untuk kendaraan aktif." />
         <View style={surface}>
-          <EmptyState icon="motorbike" title="Tambahkan motor dulu" description="Jadwal perawatan akan dibuat setelah profil motor tersedia." action="Tambah motor" onPress={() => router.push('/motorcycle/add')} />
+          <EmptyState icon="motorbike" title="Tambahkan kendaraan dulu" description="Jadwal perawatan akan dibuat setelah profil kendaraan tersedia." action="Tambah kendaraan" onPress={() => router.push('/motorcycle/add')} />
         </View>
       </Screen>
     );
@@ -61,13 +61,13 @@ export default function MaintenanceScreen() {
 
   return (
     <Screen>
-      <ScreenHeader icon="wrench-clock-outline" title="Perawatan" description="Jadwal servis dan pengingat untuk motor aktif." />
+      <ScreenHeader icon="wrench-clock-outline" title="Perawatan" description="Jadwal servis dan pengingat untuk kendaraan aktif." />
       <View style={[surface, styles.summary]}>
         <View style={[styles.motorIcon, { backgroundColor: theme.colors.primaryContainer }]}>
           <MaterialCommunityIcons name="motorbike" size={24} color={theme.colors.onPrimaryContainer} />
         </View>
         <View style={styles.copy}>
-          <Text variant="labelSmall" style={{ color: theme.colors.primary }}>MOTOR AKTIF</Text>
+          <Text variant="labelSmall" style={{ color: theme.colors.primary }}>KENDARAAN AKTIF</Text>
           <Text variant="titleMedium">{motorcycle.nickname}</Text>
           <Text variant="bodySmall" style={muted}>{motorcycle.currentOdometer.toLocaleString('id-ID')} km</Text>
         </View>
@@ -83,7 +83,7 @@ export default function MaintenanceScreen() {
 
       <View style={[styles.contentGrid, wide && styles.contentGridWide]}>
         <View style={styles.mainColumn}>
-          <SectionTitle description="Saring berdasarkan bagian motor.">Jadwal perawatan</SectionTitle>
+          <SectionTitle description="Saring berdasarkan bagian kendaraan.">Jadwal perawatan</SectionTitle>
           <View style={styles.filters} accessibilityRole="radiogroup" accessibilityLabel="Filter kategori perawatan">
             {filters.map((item) => (
               <Chip
@@ -92,8 +92,9 @@ export default function MaintenanceScreen() {
                 accessibilityRole="radio"
                 accessibilityState={{ checked: filter === item.value }}
                 onPress={() => setFilter(item.value)}
-                style={[styles.chip, { backgroundColor: filter === item.value ? theme.colors.primaryContainer : theme.colors.surface }]}
-                textStyle={{ color: filter === item.value ? theme.colors.onPrimaryContainer : theme.colors.onSurfaceVariant }}
+                showSelectedCheck={false}
+                style={[styles.chip, { backgroundColor: filter === item.value ? theme.colors.inverseSurface : theme.colors.surface, borderColor: theme.colors.outlineVariant }]}
+                textStyle={{ color: filter === item.value ? theme.colors.inverseOnSurface : theme.colors.onSurfaceVariant }}
               >
                 {item.label}
               </Chip>
@@ -184,7 +185,7 @@ const styles = StyleSheet.create({
   mainColumn: { flex: 1.6, minWidth: 0 },
   railColumn: { flex: 1, minWidth: 0 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginBottom: SPACING.lg },
-  chip: { minHeight: SPACING.touch, justifyContent: 'center', borderRadius: RADII.control },
+  chip: { minHeight: 40, justifyContent: 'center', borderRadius: RADII.pill, borderWidth: 1 },
   button: { minHeight: SPACING.touch },
   reminders: { gap: SPACING.md },
   reminderTop: { flexDirection: 'row', gap: SPACING.md, alignItems: 'flex-start' },

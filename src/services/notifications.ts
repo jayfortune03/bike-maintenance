@@ -72,6 +72,15 @@ export async function scheduleReminder(reminder: Reminder): Promise<string | und
   });
 }
 
+export async function notifyDetectedTrip(tripId: string, distanceKm: number): Promise<void> {
+  if (Platform.OS === 'web' || (await notificationPermissionStatus()).kind !== 'granted') return;
+  await Notifications.scheduleNotificationAsync({
+    identifier: `trip-${tripId}`,
+    content: { title: 'Perjalanan terdeteksi', body: `${distanceKm.toLocaleString('id-ID', { maximumFractionDigits: 1 })} km tercatat. Pakai kendaraan apa?`, sound: 'default', data: { autoTripId: tripId } },
+    trigger: null,
+  });
+}
+
 export async function cancelReminder(notificationId?: string): Promise<void> {
   if (!notificationId) return;
   if (Platform.OS === 'web') throw new Error('Buka aplikasi di perangkat asal untuk membatalkan notifikasi ini.');

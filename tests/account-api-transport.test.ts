@@ -31,7 +31,20 @@ describe('account API transport', () => {
         path,
         authorization: request.headers.get('Authorization'),
         ...(contentType?.includes('application/json') ? { body: await request.clone().json() } : {}),
+        ...(contentType?.startsWith('image/') ? { body: `${contentType}:${await request.clone().text()}` } : {}),
       });
+      const photo = {
+        id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+        createdAt: '2030-01-03T00:00:00.000Z',
+        uploaderEmail: 'rider@example.com',
+        path: 'photos/ffffffff-ffff-4fff-8fff-ffffffffffff/content?expires=1893456000&signature=abc_DEF-1',
+      };
+      if (path.endsWith('/rides')) {
+        return Response.json({ motorcycleId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', odometerKm: 479 }, { status: 201 });
+      }
+      if (request.method === 'GET' && path.endsWith('/photos')) return Response.json([photo]);
+      if (request.method === 'POST' && path.endsWith('/photos')) return Response.json(photo, { status: 201 });
+      if (request.method === 'DELETE' && path.endsWith(`/photos/${photo.id}`)) return new Response(null, { status: 204 });
       if (path.endsWith('/auth/login')) return Response.json(payload);
       if (path.endsWith('/motorcycles/import')) {
         return Response.json({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }, { status: 201 });
@@ -78,11 +91,17 @@ describe('account API transport', () => {
     await api.listReports('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
     const report = await api.createReport('cccccccc-cccc-4ccc-8ccc-cccccccccccc', { odometerKm: 456, fuelBars: 4, note: 'Rantai bersih' });
     const pushToken = await api.registerPushDevice('ExponentPushToken[expo-token]');
+    const odometerKm = await api.recordRide('cccccccc-cccc-4ccc-8ccc-cccccccccccc', { distanceKm: 23, startedAt: '2030-01-03T00:00:00.000Z', endedAt: '2030-01-03T00:40:00.000Z' });
+    const photos = await api.listPhotos('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+    const uploaded = await api.uploadPhoto('cccccccc-cccc-4ccc-8ccc-cccccccccccc', new Blob(['jpeg-bytes']), 'image/jpeg');
+    await api.deletePhoto('cccccccc-cccc-4ccc-8ccc-cccccccccccc', uploaded.id);
 
     expect(acceptedMotorcycleId).toBe('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
     expect(invitationId).toBe('dddddddd-dddd-4ddd-8ddd-dddddddddddd');
     expect(report.id).toBe('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');
     expect(pushToken).toBe('ExponentPushToken[expo-token]');
+    expect(odometerKm).toBe(479);
+    expect(photos.map((photo) => photo.path)).toEqual([uploaded.path]);
 
     expect(requests).toEqual([
       {
@@ -114,6 +133,15 @@ describe('account API transport', () => {
         body: { odometerKm: 456, fuelBars: 4, note: 'Rantai bersih' },
       },
       { method: 'POST', path: '/api/v1/push-devices', authorization: 'Bearer access-token', body: { token: 'ExponentPushToken[expo-token]' } },
+      {
+        method: 'POST',
+        path: '/api/v1/motorcycles/cccccccc-cccc-4ccc-8ccc-cccccccccccc/rides',
+        authorization: 'Bearer access-token',
+        body: { distanceKm: 23, startedAt: '2030-01-03T00:00:00.000Z', endedAt: '2030-01-03T00:40:00.000Z' },
+      },
+      { method: 'GET', path: '/api/v1/motorcycles/cccccccc-cccc-4ccc-8ccc-cccccccccccc/photos', authorization: 'Bearer access-token' },
+      { method: 'POST', path: '/api/v1/motorcycles/cccccccc-cccc-4ccc-8ccc-cccccccccccc/photos', authorization: 'Bearer access-token', body: 'image/jpeg:jpeg-bytes' },
+      { method: 'DELETE', path: '/api/v1/motorcycles/cccccccc-cccc-4ccc-8ccc-cccccccccccc/photos/ffffffff-ffff-4fff-8fff-ffffffffffff', authorization: 'Bearer access-token' },
     ]);
   });
 });

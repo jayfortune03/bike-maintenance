@@ -61,7 +61,7 @@ export default function CustomMaintenanceScreen() {
           <Button icon="arrow-left" onPress={() => router.back()} style={styles.back} contentStyle={styles.button}>Perawatan</Button>
           <View style={styles.heading}>
             <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>Tambah jadwal custom</Text>
-            <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Buat jadwal perawatan sesuai kebutuhan motor Anda.</Text>
+            <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Buat jadwal perawatan sesuai kebutuhan kendaraan Anda.</Text>
           </View>
           <View style={sectionStyle}>
             <TextInput label="Nama perawatan" accessibilityLabel="Nama perawatan" mode="outlined" value={title} onChangeText={setTitle} placeholder="Contoh: Lumasi rantai" error={submitted && !title.trim()} />
@@ -94,7 +94,7 @@ export default function CustomMaintenanceScreen() {
             </View>
             {submitted && invalidLastCompletedAt ? <HelperText type="error">Tanggal perawatan terakhir harus valid dan tidak boleh di masa depan.</HelperText> : null}
           </View>
-          {!motorcycleId ? <HelperText type="error">Pilih motor terlebih dahulu sebelum membuat jadwal.</HelperText> : null}
+          {!motorcycleId ? <HelperText type="error">Pilih kendaraan terlebih dahulu sebelum membuat jadwal.</HelperText> : null}
           {error ? <HelperText type="error" accessibilityLiveRegion="polite">{error}</HelperText> : null}
           <Button mode="contained" onPress={save} disabled={!motorcycleId} contentStyle={styles.button}>Simpan jadwal</Button>
         </ScrollView>

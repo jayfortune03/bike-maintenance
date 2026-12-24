@@ -40,9 +40,9 @@ export function MotorcyclePhotoPicker({ value, onChange, disabled = false }: {
 
   return (
     <View style={[styles.container, CARD_SHADOW, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }]}>
-      <Text variant="titleMedium">Foto motor</Text>
+      <Text variant="titleMedium">Foto kendaraan</Text>
       {value ? (
-        <Image source={{ uri: value }} resizeMode="cover" accessibilityLabel="Foto profil motor" style={styles.photo} />
+        <Image source={{ uri: value }} resizeMode="cover" accessibilityLabel="Foto profil kendaraan" style={styles.photo} />
       ) : (
         <View style={[styles.placeholder, { backgroundColor: theme.colors.surfaceVariant }]}>
           <MaterialCommunityIcons name="motorbike" size={40} color={theme.colors.onSurfaceVariant} />

@@ -19,10 +19,10 @@ export function MotorcyclePickerModal({ visible, motorcycles, activeId, onSelect
     <Sheet visible={visible} onDismiss={onDismiss}>
       <View style={styles.heading}>
         <View style={styles.copy}>
-          <Text variant="headlineSmall" style={styles.title}>Motor saya</Text>
-          <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Pilih motor yang ingin Anda pantau.</Text>
+          <Text variant="headlineSmall" style={styles.title}>Kendaraan saya</Text>
+          <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Pilih kendaraan yang ingin Anda pantau.</Text>
         </View>
-        <IconButton icon="close" accessibilityLabel="Tutup pilihan motor" onPress={onDismiss} />
+        <IconButton icon="close" accessibilityLabel="Tutup pilihan kendaraan" onPress={onDismiss} />
       </View>
       <FlatList
         data={motorcycles}
@@ -54,11 +54,11 @@ export function MotorcyclePickerModal({ visible, motorcycles, activeId, onSelect
             {activeId === motorcycle.id ? <MaterialCommunityIcons name="check-circle" size={24} color={theme.colors.primary} /> : null}
           </Pressable>
         )}
-        ListEmptyComponent={<Text variant="bodyMedium">Belum ada motor. Tambahkan motor pertama Anda.</Text>}
+        ListEmptyComponent={<Text variant="bodyMedium">Belum ada kendaraan. Tambahkan kendaraan pertama Anda.</Text>}
       />
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 24) }]}>
         <Button icon="plus" mode="outlined" contentStyle={styles.button} onPress={() => { onDismiss(); onAdd(); }}>
-          Tambah motor
+          Tambah kendaraan
         </Button>
       </View>
     </Sheet>

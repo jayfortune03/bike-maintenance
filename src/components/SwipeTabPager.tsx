@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type PropsWithChildren } from 'react';
+import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 import { AccessibilityInfo, Keyboard, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useNavigationState } from '@react-navigation/native';
 import { BlurView } from 'expo-blur';
@@ -23,6 +23,8 @@ const AnimatedBlurView = Animated.createAnimatedComponent(BlurView);
 
 type SwipeTabPagerProps = {
   readonly tabNames: readonly [string, ...string[]];
+  /** Fractional page index, shared with the tab bar so its lens tracks the pages frame by frame. */
+  readonly position: SharedValue<number>;
 };
 
 type PagerPageProps = PropsWithChildren<{
@@ -53,15 +55,17 @@ function PagerPage({ index, committedIndex, position, width, children }: PagerPa
   );
 }
 
-export function SwipeTabPager({ tabNames }: SwipeTabPagerProps) {
+export function SwipeTabPager({ tabNames, position }: SwipeTabPagerProps) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
-  const committedIndex = useNavigationState((state) => state.index);
+  // Work in tab-bar order: the navigator orders routes by its own route tree (settings before maintenance), so
+  // its raw index would slide pages and the bar lens in the wrong direction between those tabs.
+  const committedIndex = useNavigationState((state) => Math.max(0, tabNames.indexOf(state.routes[state.index]?.name ?? '')));
   const initialReducedMotion = useReducedMotion();
   const [reducedMotion, setReducedMotion] = useState(initialReducedMotion);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [webInputFocused, setWebInputFocused] = useState(false);
-  const position = useSharedValue(committedIndex);
+  const synced = useRef(false);
   const dragStart = useSharedValue(committedIndex);
   const { switchTab } = useTabTrigger({ name: tabNames[0] });
 
@@ -102,7 +106,8 @@ export function SwipeTabPager({ tabNames }: SwipeTabPagerProps) {
 
   useEffect(() => {
     cancelAnimation(position);
-    position.value = reducedMotion ? committedIndex : withSpring(committedIndex, SNAP_SPRING);
+    position.value = reducedMotion || !synced.current ? committedIndex : withSpring(committedIndex, SNAP_SPRING);
+    synced.current = true;
   }, [committedIndex, position, reducedMotion]);
 
   const settle = (target: number, commit: boolean) => {
@@ -154,14 +159,14 @@ export function SwipeTabPager({ tabNames }: SwipeTabPagerProps) {
   const renderPage = useCallback((descriptor: TabsDescriptor, options: TabsSlotRenderOptions) => (
     <PagerPage
       key={descriptor.route.key}
-      index={options.index}
+      index={Math.max(0, tabNames.indexOf(descriptor.route.name))}
       committedIndex={committedIndex}
       position={position}
       width={width}
     >
       {descriptor.render()}
     </PagerPage>
-  ), [committedIndex, position, width]);
+  ), [committedIndex, position, tabNames, width]);
 
   const blurStyle = useAnimatedStyle(() => {
     const distance = position.value - committedIndex;

@@ -14,8 +14,8 @@ import { ImportLedgerError } from '@/src/import/import-ledger';
 import { CARD_SHADOW, RADII, SPACING } from '@/src/theme/theme';
 
 function loadError(error: ApiClientError | z.ZodError | ImportLedgerError): string {
-  if (error instanceof ImportLedgerError) return 'Riwayat unggahan lokal tidak dapat dibaca. Impor dihentikan agar motor tidak dikirim dua kali.';
-  if (error instanceof z.ZodError) return 'Daftar motor dari server tidak dapat dibaca.';
+  if (error instanceof ImportLedgerError) return 'Riwayat unggahan lokal tidak dapat dibaca. Impor dihentikan agar kendaraan tidak dikirim dua kali.';
+  if (error instanceof z.ZodError) return 'Daftar kendaraan dari server tidak dapat dibaca.';
   if (error.kind === 'configuration') return 'Alamat API belum dikonfigurasi untuk aplikasi ini.';
   if (error.kind === 'network') return 'API tidak dapat dihubungi. Data lokal tetap aman.';
   return 'Daftar akun belum dapat dimuat.';
@@ -142,7 +142,7 @@ export function AccountImportPanel({ user }: { readonly user: SessionUser }) {
 
   return (
     <>
-      <SectionTitle description="Motor lokal tidak berubah setelah diunggah.">Salin motor dari Garasi</SectionTitle>
+      <SectionTitle description="Kendaraan lokal tidak berubah setelah diunggah.">Salin kendaraan dari Garasi</SectionTitle>
       <View style={surface}>
         <View style={styles.disclosure}>
           <View style={[styles.icon, { backgroundColor: theme.colors.primaryContainer }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -155,8 +155,8 @@ export function AccountImportPanel({ user }: { readonly user: SessionUser }) {
         </View>
 
         <View style={[styles.summary, { backgroundColor: theme.colors.surfaceVariant }]}>
-          <Text variant="titleSmall">{importedCount} dari {motorcycles.length} motor lokal sudah tercatat untuk akun ini</Text>
-          <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{remoteMotorcycles.length} motor tersedia di akun {user.email}</Text>
+          <Text variant="titleSmall">{importedCount} dari {motorcycles.length} kendaraan lokal sudah tercatat untuk akun ini</Text>
+          <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{remoteMotorcycles.length} kendaraan tersedia di akun {user.email}</Text>
         </View>
 
         {ledgerLoading ? <HelperText type="info" visible>Memuat status akun...</HelperText> : null}
@@ -178,7 +178,7 @@ export function AccountImportPanel({ user }: { readonly user: SessionUser }) {
                   color={alreadyImported || isSelected ? theme.colors.primary : failure || invalid ? theme.colors.error : theme.colors.onSurfaceVariant}
                 />
                 <View style={styles.copy}>
-                  <Text variant="titleSmall">{motorcycle.nickname.trim() || 'Motor tanpa nama'}</Text>
+                  <Text variant="titleSmall">{motorcycle.nickname.trim() || 'Kendaraan tanpa nama'}</Text>
                   <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{motorcycle.currentOdometer.toLocaleString('id-ID')} km</Text>
                   <Text variant="bodySmall" style={{ color: failure || invalid ? theme.colors.error : theme.colors.onSurfaceVariant }}>
                     {alreadyImported ? 'Sudah disalin' : failure ? `Gagal · ${failure.reason}` : invalid ? invalid.reason : isSelected ? 'Dipilih' : 'Ketuk untuk memilih'}
@@ -204,17 +204,17 @@ export function AccountImportPanel({ user }: { readonly user: SessionUser }) {
         </View>
 
         <View style={styles.actions}>
-          {plan.ready.length > 0 ? <Button mode="contained" icon="cloud-upload-outline" disabled={importing || !!loadFailure || !selected.length} loading={importing} onPress={() => openConfirmation(selected)} contentStyle={styles.button}>Tinjau {selected.length} motor</Button> : null}
-          {!ledgerLoading && !motorcycles.length ? <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Garasi masih kosong. Tambahkan motor dari tab Garasi terlebih dahulu.</Text> : null}
-          {!ledgerLoading && motorcycles.length > 0 && !plan.ready.length && !plan.invalid.length ? <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Semua motor lokal sudah tercatat untuk akun ini.</Text> : null}
+          {plan.ready.length > 0 ? <Button mode="contained" icon="cloud-upload-outline" disabled={importing || !!loadFailure || !selected.length} loading={importing} onPress={() => openConfirmation(selected)} contentStyle={styles.button}>Tinjau {selected.length} kendaraan</Button> : null}
+          {!ledgerLoading && !motorcycles.length ? <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Garasi masih kosong. Tambahkan kendaraan dari tab Garasi terlebih dahulu.</Text> : null}
+          {!ledgerLoading && motorcycles.length > 0 && !plan.ready.length && !plan.invalid.length ? <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Semua kendaraan lokal sudah tercatat untuk akun ini.</Text> : null}
         </View>
       </View>
 
-      <SectionTitle description="Daftar terbaru dari akun setelah impor." action="Muat ulang" onAction={() => { void loadRemoteMotorcycles(); }}>Motor di akun</SectionTitle>
+      <SectionTitle description="Daftar terbaru dari akun setelah impor." action="Muat ulang" onAction={() => { void loadRemoteMotorcycles(); }}>Kendaraan di akun</SectionTitle>
       <View style={surface}>
         {accountLoading ? <HelperText type="info" visible>Memuat daftar akun...</HelperText> : null}
         {accountFailure ? <HelperText type="error" visible accessibilityRole="alert">{accountFailure}</HelperText> : null}
-        {!accountLoading && !accountFailure && !remoteMotorcycles.length ? <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Belum ada motor di akun {user.email}.</Text> : null}
+        {!accountLoading && !accountFailure && !remoteMotorcycles.length ? <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Belum ada kendaraan di akun {user.email}.</Text> : null}
         {remoteMotorcycles.map((motorcycle) => (
           <View key={motorcycle.id} style={styles.remoteRow}>
             <MaterialCommunityIcons name="motorbike" size={22} color={theme.colors.primary} />
@@ -226,7 +226,7 @@ export function AccountImportPanel({ user }: { readonly user: SessionUser }) {
 
       <Portal>
         <Dialog visible={confirmVisible} onDismiss={() => { if (!importing) setConfirmVisible(false); }} style={styles.dialog}>
-          <Dialog.Title>Unggah {pending.length} motor ke akun?</Dialog.Title>
+          <Dialog.Title>Unggah {pending.length} kendaraan ke akun?</Dialog.Title>
           <Dialog.Content>
             <Text variant="titleSmall">Tujuan: {user.email}</Text>
             <View style={styles.dialogItems}>

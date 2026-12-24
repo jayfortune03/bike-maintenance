@@ -16,27 +16,27 @@ type MotorcycleCardProps = {
 export function MotorcycleCard({ motorcycle, active, onPress, index = 0 }: MotorcycleCardProps) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
-  const titleColor = active ? theme.colors.onPrimaryContainer : theme.colors.onSurface;
-  const supportingColor = active ? theme.colors.onPrimaryContainer : theme.colors.onSurfaceVariant;
+  const titleColor = theme.colors.onSurface;
+  const supportingColor = theme.colors.onSurfaceVariant;
 
   return (
     <Animated.View entering={reducedMotion ? undefined : FadeInDown.delay(Math.min(index, 5) * 55).duration(260)}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ selected: active }}
-        accessibilityLabel={`${motorcycle.nickname}, ${motorcycle.brand} ${motorcycle.model}, ${motorcycle.currentOdometer.toLocaleString('id-ID')} kilometer${active ? ', motor aktif' : ''}`}
+        accessibilityLabel={`${motorcycle.nickname}, ${motorcycle.brand} ${motorcycle.model}, ${motorcycle.currentOdometer.toLocaleString('id-ID')} kilometer${active ? ', kendaraan aktif' : ''}`}
         onPress={onPress}
         style={({ pressed }) => [
           styles.card,
           CARD_SHADOW,
           {
-            backgroundColor: active ? theme.colors.primaryContainer : theme.colors.surface,
-            borderColor: theme.colors.outlineVariant,
+            backgroundColor: theme.colors.surface,
+            borderColor: active ? theme.colors.primary : theme.colors.outlineVariant,
             opacity: pressed ? 0.82 : 1,
           },
         ]}
       >
-        <MotorcycleVisual color={motorcycle.themeColor} photoUri={motorcycle.photoUri} size={64} />
+        <MotorcycleVisual color={motorcycle.themeColor} photoUri={motorcycle.photoUri} type={motorcycle.type} size={64} />
         <View style={styles.copy}>
           <View style={styles.heading}>
             <Text variant="titleMedium" style={[styles.name, { color: titleColor }]}>
@@ -46,9 +46,9 @@ export function MotorcycleCard({ motorcycle, active, onPress, index = 0 }: Motor
               <View
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
-                style={styles.active}
+                style={[styles.active, { backgroundColor: theme.colors.primaryContainer }]}
               >
-                <MaterialCommunityIcons name="check-circle" size={16} color={theme.colors.onPrimaryContainer} />
+                <MaterialCommunityIcons name="check-circle" size={14} color={theme.colors.onPrimaryContainer} />
                 <Text variant="labelSmall" style={{ color: theme.colors.onPrimaryContainer }}>
                   AKTIF
                 </Text>
@@ -96,8 +96,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.xs,
     paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xs,
-    borderRadius: RADII.badge,
+    paddingVertical: 2,
+    borderRadius: RADII.pill,
   },
   meta: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs, marginTop: SPACING.sm },
 });

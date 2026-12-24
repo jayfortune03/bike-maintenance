@@ -2,9 +2,13 @@ import ky, { HTTPError, NetworkError, TimeoutError } from 'ky';
 import { authPayloadSchema, type AuthCredentials, type AuthMode, type AuthPayload } from './contracts';
 import { ApiClientError } from './errors';
 
+export type ApiMethod = 'GET' | 'POST' | 'DELETE';
+export type ApiUpload = { readonly body: Blob; readonly contentType: string };
+
 type AuthenticatedRequest = {
   readonly path: string;
-  readonly method: 'GET' | 'POST';
+  readonly method: ApiMethod;
+  readonly upload?: ApiUpload;
   readonly accessToken: string;
   readonly json?: unknown;
   readonly signal?: AbortSignal;
@@ -40,23 +44,33 @@ function resolveUrl(path: string, configuredBaseUrl?: string): string {
 
 async function requestJson(input: {
   readonly url: string;
-  readonly method: 'GET' | 'POST';
+  readonly method: ApiMethod;
   readonly json?: unknown;
+  readonly upload?: ApiUpload;
   readonly accessToken?: string;
   readonly signal?: AbortSignal;
 }): Promise<unknown> {
   try {
-    const headers = input.accessToken ? { Authorization: `Bearer ${input.accessToken}` } : undefined;
-    const options = { method: input.method, headers, signal: input.signal, retry: 0, timeout: 15_000 } as const;
-    const response = input.json === undefined
-      ? await ky(input.url, options)
-      : await ky(input.url, { ...options, json: input.json });
+    const headers = {
+      ...(input.accessToken ? { Authorization: `Bearer ${input.accessToken}` } : {}),
+      ...(input.upload ? { 'Content-Type': input.upload.contentType } : {}),
+    };
+    const options = { method: input.method, headers, signal: input.signal, retry: 0, timeout: input.upload ? 60_000 : 15_000 } as const;
+    const response = input.upload
+      ? await ky(input.url, { ...options, body: input.upload.body })
+      : input.json === undefined
+        ? await ky(input.url, options)
+        : await ky(input.url, { ...options, json: input.json });
     return response.status === 204 ? undefined : response.json<unknown>();
   } catch (error) {
     if (error instanceof HTTPError) throw new ApiClientError('http', 'API request rejected', error.response.status);
     if (error instanceof NetworkError || error instanceof TimeoutError) throw new ApiClientError('network', 'API tidak dapat dihubungi');
     throw error;
   }
+}
+
+export function apiUrl(path: string): string {
+  return resolveUrl(path, process.env.EXPO_PUBLIC_API_BASE_URL);
 }
 
 export class KySessionTransport implements SessionTransport {
@@ -105,6 +119,7 @@ export class KySessionTransport implements SessionTransport {
       method: request.method,
       accessToken: request.accessToken,
       ...(request.json === undefined ? {} : { json: request.json }),
+      ...(request.upload === undefined ? {} : { upload: request.upload }),
       ...(request.signal === undefined ? {} : { signal: request.signal }),
     });
   }

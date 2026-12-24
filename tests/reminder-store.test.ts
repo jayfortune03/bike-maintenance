@@ -16,7 +16,7 @@ const reminder = { id: 'r1', motorcycleId: 'm1', maintenanceRuleId: 'oil', repea
 
 beforeEach(() => {
   vi.resetAllMocks();
-  useAppStore.setState({ motorcycles: [motorcycle], maintenanceRules: [rule], reminders: [reminder], maintenanceLogs: [], odometerLogs: [], activeMotorcycleId: 'm1', preferences: { themeMode: 'system', useMotorcycleAccent: true, oilReminders: {} } });
+  useAppStore.setState({ motorcycles: [motorcycle], maintenanceRules: [rule], reminders: [reminder], maintenanceLogs: [], odometerLogs: [], activeMotorcycleId: 'm1', preferences: { themeMode: 'system', useMotorcycleAccent: true, autoTrack: false, oilReminders: {} } });
   vi.mocked(updateReminderWithIntegrations).mockImplementation(async (original, changes) => ({ ...original, ...changes }));
   vi.mocked(cancelOilReminder).mockResolvedValue(undefined);
   vi.mocked(cancelOilReminders).mockResolvedValue(undefined);

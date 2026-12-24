@@ -4,6 +4,7 @@ import { Text, useTheme } from 'react-native-paper';
 import type { MaintenanceRule, MaintenanceStatus } from '@/src/domain/types';
 import { maintenanceSummary } from '@/src/domain/maintenance-summary';
 import { buildMaintenanceCardModel, type MaintenanceProgress } from '@/src/components/maintenance-card-model';
+import { SegmentedBar } from '@/src/components/SegmentedBar';
 import { CARD_SHADOW, RADII, SPACING, maintenanceStatusColors } from '@/src/theme/theme';
 
 const labels: Record<MaintenanceStatus, string> = {
@@ -61,15 +62,15 @@ function ProgressRow({ label, unit, value, color, exposeProgress }: ProgressRowP
         <Text variant="labelMedium" style={styles.progressTitle}>{label}</Text>
         <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{progressText(value, unit)}</Text>
       </View>
-      <View
+      <SegmentedBar
+        fraction={value.fraction}
+        color={color}
+        trackColor={theme.colors.surfaceVariant}
         accessible={exposeProgress}
         accessibilityRole={exposeProgress ? 'progressbar' : undefined}
         accessibilityLabel={exposeProgress ? `${label}: ${progressText(value, unit)}` : undefined}
         accessibilityValue={exposeProgress ? { min: 0, max: 100, now: Math.round(value.fraction * 100) } : undefined}
-        style={[styles.track, { backgroundColor: theme.colors.surfaceVariant }]}
-      >
-        <View style={[styles.fill, { width: `${value.fraction * 100}%`, backgroundColor: color }]} />
-      </View>
+      />
     </View>
   );
 }
@@ -211,6 +212,4 @@ const styles = StyleSheet.create({
   progressBlock: { gap: SPACING.sm },
   progressLabels: { gap: SPACING.xs },
   progressTitle: { fontWeight: '700' },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3 },
 });

@@ -2,13 +2,37 @@
   "colors": [
     {
       "idiom": "universal",
-      "color": { "color-space": "srgb", "components": { "red": "0.9568627451", "green": "0.9647058824", "blue": "0.9764705882", "alpha": "1.000" } }
+      "color": {
+        "color-space": "srgb",
+        "components": {
+          "red": "0.9333333333",
+          "green": "0.9411764706",
+          "blue": "0.9529411765",
+          "alpha": "1.000"
+        }
+      }
     },
     {
       "idiom": "universal",
-      "appearances": [{ "appearance": "luminosity", "value": "dark" }],
-      "color": { "color-space": "srgb", "components": { "red": "0.0509803922", "green": "0.0745098039", "blue": "0.1137254902", "alpha": "1.000" } }
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ],
+      "color": {
+        "color-space": "srgb",
+        "components": {
+          "red": "0.0352941176",
+          "green": "0.0392156863",
+          "blue": "0.0470588235",
+          "alpha": "1.000"
+        }
+      }
     }
   ],
-  "info": { "version": 1, "author": "expo" }
+  "info": {
+    "version": 1,
+    "author": "expo"
+  }
 }

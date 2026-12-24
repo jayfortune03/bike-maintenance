@@ -3,6 +3,8 @@ import { AccessibilityInfo, Animated, Easing, KeyboardAvoidingView, Modal, Platf
 import { useTheme } from 'react-native-paper';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GlassFill } from '@/src/components/Glass';
+import { glassColors } from '@/src/theme/theme';
 
 export function Sheet({ visible, onDismiss, children }: PropsWithChildren<{
   visible: boolean;
@@ -76,11 +78,12 @@ export function Sheet({ visible, onDismiss, children }: PropsWithChildren<{
           pointerEvents={visible ? 'auto' : 'none'}
           onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
           style={[styles.panel, {
-            backgroundColor: theme.colors.surface,
+            borderColor: glassColors(theme).border,
             opacity: height ? 1 : 0,
             transform: [{ translateY: reducedMotion ? 0 : progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }],
           }]}
         >
+          <GlassFill sheet />
           {children}
         </Animated.View>
       </KeyboardAvoidingView>
@@ -90,5 +93,5 @@ export function Sheet({ visible, onDismiss, children }: PropsWithChildren<{
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end' },
-  panel: { maxHeight: '100%', width: '100%', maxWidth: 640, alignSelf: 'center', borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' },
+  panel: { maxHeight: '100%', width: '100%', maxWidth: 640, alignSelf: 'center', borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: StyleSheet.hairlineWidth, borderBottomWidth: 0, overflow: 'hidden' },
 });

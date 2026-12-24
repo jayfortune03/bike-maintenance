@@ -7,7 +7,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
-    <string>Motor Care</string>
+    <string>Kilora</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -50,9 +50,9 @@
     <key>NSCalendarsUsageDescription</key>
     <string>Allow $(PRODUCT_NAME) to access your calendars</string>
     <key>NSCameraUsageDescription</key>
-    <string>Izinkan Motor Care menggunakan kamera untuk memotret motor.</string>
+    <string>Izinkan Kilora menggunakan kamera untuk memotret kendaraan.</string>
     <key>NSPhotoLibraryUsageDescription</key>
-    <string>Izinkan Motor Care mengakses foto untuk profil motor.</string>
+    <string>Izinkan Kilora mengakses foto untuk profil kendaraan.</string>
     <key>NSRemindersFullAccessUsageDescription</key>
     <string>Allow $(PRODUCT_NAME) to access your reminders</string>
     <key>NSRemindersUsageDescription</key>

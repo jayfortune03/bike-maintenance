@@ -13,10 +13,12 @@ import { ApiClientError, SessionExpiredError, StaleSessionError } from '@/src/au
 import { accountApi, authSession } from '@/src/auth/runtime';
 import { Screen } from '@/src/components/Screen';
 import { SectionTitle } from '@/src/components/SectionTitle';
+import { SegmentedBar } from '@/src/components/SegmentedBar';
+import { SharedMotorcycleGallery } from '@/src/components/SharedMotorcycleGallery';
 import { Sheet } from '@/src/components/Sheet';
 import { formatIntegerInput, parseIntegerInput } from '@/src/domain/integer-input';
-import { currentMembershipRole } from '@/src/domain/shared-motorcycle';
-import { CARD_SHADOW, RADII, SPACING } from '@/src/theme/theme';
+import { currentMembershipRole, membershipRoleLabel } from '@/src/domain/shared-motorcycle';
+import { CARD_SHADOW, RADII, SPACING, panelColors } from '@/src/theme/theme';
 
 const fuelOptions = [0, 1, 2, 3, 4, 5, 6] as const;
 
@@ -44,6 +46,18 @@ export default function SharedMotorcycleScreen() {
   const [inviting, setInviting] = useState(false);
   const surface = [styles.surface, CARD_SHADOW, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }];
   const owner = motorcycle ? currentMembershipRole(motorcycle) === 'OWNER' : false;
+  const panel = panelColors(theme);
+  const hero = panel.accent;
+  const heroText = panel.text;
+  const heroMuted = panel.muted;
+  const openConditionSheet = (odometerKm: number) => {
+    setOdometer(formatIntegerInput(String(odometerKm)));
+    setFuelBars(6);
+    setNote('');
+    setConditionError('');
+    setConditionVisible(true);
+  };
+
 
   const refresh = useCallback(async () => {
     if (session.status !== 'signed-in') return;
@@ -58,7 +72,7 @@ export default function SharedMotorcycleScreen() {
       if (!authorized) {
         setMotorcycle(undefined);
         setReports([]);
-        setLoadError('Motor ini tidak tersedia untuk akun yang sedang masuk.');
+        setLoadError('Kendaraan ini tidak tersedia untuk akun yang sedang masuk.');
         return;
       }
       const nextReports = await accountApi.listReports(authorized.id);
@@ -102,7 +116,7 @@ export default function SharedMotorcycleScreen() {
       await accountApi.createReport(motorcycle.id, { odometerKm, fuelBars, note });
       if (authSession.accountId !== (session.status === 'signed-in' ? session.user.id : undefined)) return;
       setConditionVisible(false);
-      setNotice('Kondisi motor berhasil dibagikan.');
+      setNotice('Kondisi kendaraan berhasil dibagikan.');
       await refresh();
     } catch (error) {
       if (error instanceof StaleSessionError || error instanceof SessionExpiredError) return;
@@ -139,28 +153,29 @@ export default function SharedMotorcycleScreen() {
 
   return (
     <Screen>
-      <Button icon="arrow-left" onPress={() => router.back()} contentStyle={styles.button} style={styles.back}>Garasi bersama</Button>
+      <Button icon="arrow-left" onPress={() => router.back()} contentStyle={styles.button} style={styles.back}>Kembali</Button>
       {loading && !motorcycle ? <View style={surface}><HelperText type="info" visible>Memeriksa akses dan memuat riwayat...</HelperText></View> : null}
       {loadError ? <View style={surface}><HelperText type="error" visible accessibilityRole="alert">{loadError}</HelperText><Button onPress={() => { void refresh(); }} contentStyle={styles.button}>Coba lagi</Button></View> : null}
       {motorcycle ? (
         <>
-          <View style={[surface, styles.hero]}>
-            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.heroIcon, { backgroundColor: theme.colors.primaryContainer }]}>
-              <MaterialCommunityIcons name="motorbike" size={30} color={theme.colors.onPrimaryContainer} />
+          <View style={[styles.hero, { backgroundColor: panel.surface, borderColor: panel.border }]}>
+            <View style={styles.heroTop}>
+              <View style={[styles.sharedPill, { backgroundColor: panel.line }]}>
+                <MaterialCommunityIcons name="account-multiple" size={14} color={hero.primary} />
+                <Text variant="labelSmall" style={{ color: heroText }}>Kendaraan bersama · {membershipRoleLabel(motorcycle)}</Text>
+              </View>
             </View>
-            <View style={styles.copy}>
-              <Text accessibilityRole="header" variant="headlineSmall">{motorcycle.name}</Text>
-              <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>{motorcycle.odometerKm.toLocaleString('id-ID')} km · {owner ? 'Pemilik' : 'Anggota'}</Text>
+            <Text accessibilityRole="header" variant="headlineSmall" style={{ color: heroText }}>{motorcycle.name}</Text>
+            <View style={styles.reading}>
+              <Text variant="displaySmall" style={{ color: heroText }}>{motorcycle.odometerKm.toLocaleString('id-ID')}</Text>
+              <Text variant="titleMedium" style={{ color: hero.primary }}>km</Text>
             </View>
-            <Button mode="contained" icon="clipboard-plus-outline" onPress={() => {
-              setOdometer(formatIntegerInput(String(motorcycle.odometerKm)));
-              setFuelBars(6);
-              setNote('');
-              setConditionError('');
-              setConditionVisible(true);
-            }} contentStyle={styles.button}>Catat kondisi</Button>
+            <Text variant="bodySmall" style={{ color: heroMuted }}>Odometer terakhir dari laporan anggota. Disimpan di akun, bukan di perangkat.</Text>
+            <Button mode="contained" icon="clipboard-plus-outline" buttonColor={hero.primary} textColor={hero.onPrimary} onPress={() => openConditionSheet(motorcycle.odometerKm)} contentStyle={styles.button}>Catat kondisi</Button>
           </View>
           {notice ? <HelperText type="info" visible accessibilityLiveRegion="polite">{notice}</HelperText> : null}
+
+          {session.status === 'signed-in' ? <><SectionTitle description="Foto detail, modifikasi, atau kondisi kendaraan ini.">Galeri</SectionTitle><SharedMotorcycleGallery motorcycle={motorcycle} userEmail={session.user.email} /></> : null}
 
           {owner ? <><SectionTitle description="Pemilik dapat mengundang anggota lewat email.">Undang anggota</SectionTitle><View style={surface}>
             <TextInput label="Email anggota" mode="outlined" value={inviteEmail} onChangeText={(value) => { setInviteEmail(value); setInviteMessage(''); }} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" disabled={inviting} error={!!inviteMessage && !inviteMessage.includes('dikirim')} />
@@ -171,13 +186,21 @@ export default function SharedMotorcycleScreen() {
           <SectionTitle description="Laporan terbaru dari semua anggota." action="Muat ulang" onAction={() => { void refresh(); }}>Riwayat kondisi</SectionTitle>
           {loading ? <HelperText type="info" visible>Memperbarui riwayat...</HelperText> : null}
           {!loading && !reports.length ? <View style={surface}><Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Belum ada laporan kondisi. Catat odometer, bensin, dan catatan pertama.</Text></View> : null}
-          <View style={styles.reports}>
-            {reports.map((report) => {
+          <View style={[surface, styles.reports]}>
+            {reports.map((report, index) => {
               const highlighted = report.id === reportId;
-              return <View key={report.id} style={[styles.report, CARD_SHADOW, { backgroundColor: highlighted ? theme.colors.primaryContainer : theme.colors.surface, borderColor: theme.colors.outlineVariant }]}>
-                <View style={styles.reportHeading}><View style={styles.copy}><Text variant="titleMedium">{report.odometerKm.toLocaleString('id-ID')} km</Text><Text variant="bodySmall" style={{ color: highlighted ? theme.colors.onPrimaryContainer : theme.colors.onSurfaceVariant }}>{new Date(report.createdAt).toLocaleString('id-ID')} · {report.authorEmail}</Text></View>{highlighted ? <Text variant="labelSmall" style={{ color: theme.colors.onPrimaryContainer }}>DARI NOTIFIKASI</Text> : null}</View>
-                <View style={styles.fuel}><MaterialCommunityIcons name="fuel" size={20} color={highlighted ? theme.colors.onPrimaryContainer : theme.colors.primary} /><Text variant="labelLarge" style={{ color: highlighted ? theme.colors.onPrimaryContainer : theme.colors.onSurface }}>Bensin {report.fuelBars}/6</Text></View>
-                <Text variant="bodyMedium" style={{ color: highlighted ? theme.colors.onPrimaryContainer : theme.colors.onSurfaceVariant }}>{report.note.trim() || 'Tidak ada catatan tambahan.'}</Text>
+              return <View key={report.id} style={[styles.report, index > 0 && { borderTopWidth: 1, borderTopColor: theme.colors.outlineVariant }, highlighted && { backgroundColor: theme.colors.primaryContainer, borderRadius: RADII.compact }]}>
+                <View style={styles.reportHeading}>
+                  <Text variant="titleMedium" style={styles.copy}>{report.odometerKm.toLocaleString('id-ID')} km</Text>
+                  {highlighted ? <Text variant="labelSmall" style={{ color: theme.colors.onPrimaryContainer }}>DARI NOTIFIKASI</Text> : null}
+                </View>
+                <View accessible accessibilityLabel={`Bensin ${report.fuelBars} dari 6 bar`} style={styles.fuel}>
+                  <MaterialCommunityIcons name="gas-station-outline" size={16} color={theme.colors.onSurfaceVariant} />
+                  <View style={styles.fuelBars}><SegmentedBar fraction={report.fuelBars / 6} segments={6} color={theme.colors.primary} trackColor={theme.colors.surfaceVariant} /></View>
+                  <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>{report.fuelBars}/6</Text>
+                </View>
+                {report.note.trim() ? <Text variant="bodyMedium">{report.note.trim()}</Text> : null}
+                <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{new Date(report.createdAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {report.authorEmail}</Text>
               </View>;
             })}
           </View>
@@ -202,14 +225,17 @@ const styles = StyleSheet.create({
   surface: { borderWidth: 1, borderRadius: RADII.card, padding: SPACING.xl },
   back: { alignSelf: 'flex-start', marginBottom: SPACING.md, marginLeft: -SPACING.sm },
   button: { minHeight: SPACING.touch },
-  hero: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACING.lg, borderRadius: RADII.featured, padding: SPACING.xxl },
-  heroIcon: { width: 64, height: 64, borderRadius: RADII.card, alignItems: 'center', justifyContent: 'center' },
+  hero: { borderWidth: 1, borderRadius: RADII.featured, padding: SPACING.xl, gap: SPACING.md },
+  heroTop: { flexDirection: 'row' },
+  sharedPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: SPACING.md, paddingVertical: 6, borderRadius: RADII.pill },
+  reading: { flexDirection: 'row', alignItems: 'baseline', gap: SPACING.sm },
   copy: { flex: 1, minWidth: 0 },
   inviteButton: { alignSelf: 'flex-start' },
-  reports: { gap: SPACING.md },
-  report: { borderWidth: 1, borderRadius: RADII.card, padding: SPACING.xl, gap: SPACING.md },
-  reportHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: SPACING.md },
-  fuel: { minHeight: SPACING.touch, flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  reports: { paddingVertical: SPACING.xs },
+  report: { paddingVertical: SPACING.lg, paddingHorizontal: SPACING.xs, gap: SPACING.sm },
+  reportHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: SPACING.md },
+  fuel: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  fuelBars: { width: 104 },
   sheetHeading: { flexDirection: 'row', alignItems: 'center', paddingLeft: SPACING.xxl, paddingRight: SPACING.sm, paddingVertical: SPACING.lg },
   sheetContent: { paddingHorizontal: SPACING.xxl, gap: SPACING.xxl },
   fuelOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginTop: SPACING.md },

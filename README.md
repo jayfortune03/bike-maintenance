@@ -1,13 +1,13 @@
-# Motor Care
+# Kilora
 
-Motor Care adalah aplikasi mobile personal untuk membantu pemilik motor memantau kondisi dan jadwal perawatan. Aplikasi ini berfungsi seperti **health dashboard untuk motor**: pengguna dapat melihat apa yang perlu diperhatikan sekarang, memperbarui odometer, mencatat servis, dan mengatur pengingat.
+Kilora adalah aplikasi mobile personal untuk membantu pemilik motor memantau kondisi dan jadwal perawatan. Aplikasi ini berfungsi seperti **health dashboard untuk motor**: pengguna dapat melihat apa yang perlu diperhatikan sekarang, memperbarui odometer, mencatat servis, dan mengatur pengingat.
 
 ## Overview
 
 - Platform utama: Android
 - Tipe aplikasi: React Native client-side MVP
 - Bahasa UI: Bahasa Indonesia terlebih dahulu, siap dilokalkan
-- Tema: permukaan off-white/ink dengan default teal dan aksen dinamis per motor
+- Tema: permukaan netral putih/ink yang bersih dengan aksen dinamis per motor
 - Penyimpanan: lokal di perangkat
 - Backend: API terpisah dipakai untuk akun dan salinan motor yang dikonfirmasi; data utama tetap lokal
 - Login dan akun: register/login tersedia, refresh token native disimpan di Expo SecureStore
@@ -24,6 +24,18 @@ Motor Care adalah aplikasi mobile personal untuk membantu pemilik motor memantau
 - Riwayat perubahan odometer
 - Tema aksen mengikuti motor aktif
 - Pratinjau 3D generik untuk motor sport, dimuat saat dibuka dan dapat diputar lewat tombol. Model lokal ini bukan replika merek/model tertentu dan tidak memakai animasi terus-menerus.
+
+- Galeri beberapa foto per motor (lokal di perangkat)
+- Motor bersama dari akun tampil di Garasi dengan label **Bersama** dan peran anggota
+
+### Ride (GPS)
+
+- Rekam ride ala Strava: rute, jarak, durasi, kecepatan rata-rata dan maksimum
+- Pilih motor lokal atau motor bersama sebelum mulai
+- Selesai ride: jarak dibulatkan ke km dan ditambahkan ke odometer motor lokal; untuk motor bersama, layar Catat kondisi terbuka dengan odometer baru
+- Rekaman tetap jalan saat layar mati jika izin lokasi "Selalu" diberikan (foreground service Android / indikator lokasi iOS); tanpa izin itu, aplikasi harus tetap terbuka
+- Peta memakai `react-native-maps`. Android butuh Google Maps API key lewat env `GOOGLE_MAPS_ANDROID_API_KEY` (dibaca `app.config.js`); tanpa key, rute ditampilkan sebagai sketsa. Web juga memakai sketsa.
+- Setelah menambah plugin lokasi/peta, build ulang native: `npx expo prebuild` lalu `npx expo run:android` / `run:ios`
 
 ### Perawatan
 
@@ -47,7 +59,7 @@ Motor Care adalah aplikasi mobile personal untuk membantu pemilik motor memantau
 ### Pengalaman pengguna
 
 - Home dashboard dengan motor aktif, odometer, status maintenance, aksi cepat, dan aktivitas terbaru
-- Bottom navigation: Home, Garage, Perawatan, Pengaturan
+- Bottom navigation pill melayang: Home, Garage, Perawatan, Pengaturan
 - Pengaturan > Akun membuka ringkasan akun yang ringkas. Setelah masuk, pilih **Garasi bersama** untuk undangan/laporan atau **Salin dari Garasi** untuk unggahan lokal yang dikonfirmasi; panel yang tidak dibuka tidak dimuat.
 - Light mode dan dark mode
 - Layout responsif, highlight tonal pada motor aktif dan status perawatan, serta transisi tab yang mengikuti preferensi reduced motion
@@ -224,7 +236,7 @@ Hasil: `android/app/build/outputs/apk/release/app-release.apk`. Konfigurasi Grad
 
 Aset ada di `assets/branding/`, dengan preview desain di `assets/branding/preview.html`:
 
-- `mark.svg`: master vector motor dan tanda centang, dibuat khusus untuk Motor Care.
+- `mark.svg`: master vector motor dan tanda centang, dibuat khusus untuk Kilora.
 - `icon.png`: ikon 1024 x 1024 dengan latar biru, tanpa alpha untuk App Store.
 - `adaptive-foreground.png` dan `adaptive-monochrome.png`: lapisan Android adaptive/themed icon, dengan padding untuk masker launcher.
 - `splash-light.png` dan `splash-dark.png`: logo transparan untuk splash terang/gelap.

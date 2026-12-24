@@ -62,8 +62,8 @@ export function AuthForm({ notice }: { readonly notice?: string }) {
   const surface = [styles.surface, CARD_SHADOW, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outlineVariant }];
   return (
     <View style={surface}>
-      <Text accessibilityRole="header" variant="titleLarge">Masuk ke akun Motor Care</Text>
-      <Text variant="bodyMedium" style={[styles.description, { color: theme.colors.onSurfaceVariant }]}>Buka garasi bersama atau salin motor yang Anda pilih. Garasi lokal tetap dapat dipakai tanpa akun.</Text>
+      <Text accessibilityRole="header" variant="titleLarge">Masuk ke akun Kilora</Text>
+      <Text variant="bodyMedium" style={[styles.description, { color: theme.colors.onSurfaceVariant }]}>Buka garasi bersama atau salin kendaraan yang Anda pilih. Garasi lokal tetap dapat dipakai tanpa akun.</Text>
       {notice ? <HelperText type="info" visible accessibilityLiveRegion="polite">{notice}</HelperText> : null}
 
       <SegmentedButtons

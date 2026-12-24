@@ -76,6 +76,11 @@ export function NotificationObserver() {
       const id = `${response.notification.request.identifier}:${response.notification.date}`;
       if (handled.current === id) return;
       handled.current = id;
+      if (typeof response.notification.request.content.data.autoTripId === 'string') {
+        router.push('/ride/pending');
+        void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
+        return;
+      }
       const state = useAppStore.getState();
       const target = notificationTarget(response.notification.request.content.data, state);
       if (target) {

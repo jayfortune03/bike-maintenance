@@ -68,7 +68,7 @@ export default function EditMaintenanceScreen() {
           <Button icon="arrow-left" onPress={() => router.back()} style={styles.back} contentStyle={styles.button}>Perawatan</Button>
           <View style={styles.heading}>
             <Text variant="headlineSmall" accessibilityRole="header" style={styles.title}>Edit jadwal</Text>
-            <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Sesuaikan interval dengan buku manual dan penggunaan motor Anda.</Text>
+            <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>Sesuaikan interval dengan buku manual dan penggunaan kendaraan Anda.</Text>
           </View>
           <View style={sectionStyle}>
             <TextInput label="Nama perawatan" accessibilityLabel="Nama perawatan" mode="outlined" value={title} onChangeText={setTitle} error={submitted && !title.trim()} />

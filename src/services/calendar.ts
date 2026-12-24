@@ -15,7 +15,7 @@ function eventDetails(reminder: Reminder) {
   if (!Number.isFinite(startDate.getTime())) throw new Error('Tanggal kalender tidak valid.');
   if (reminder.repeat === 'custom' && (!Number.isSafeInteger(reminder.repeatInterval) || reminder.repeatInterval! < 1)) throw new Error('Interval kalender custom tidak valid.');
   return {
-    title: `Motor Care - ${reminder.title}`,
+    title: `Kilora - ${reminder.title}`,
     notes: reminder.description ?? '',
     startDate,
     endDate: new Date(startDate.getTime() + 60 * 60 * 1000),
