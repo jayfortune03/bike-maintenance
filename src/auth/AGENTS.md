@@ -1,7 +1,7 @@
 # src/auth
 
 ## OVERVIEW
-Optional account layer talking to `../bike-maintenance-api` (distinct domain; score ~10). The local garage must keep working when this is signed out, offline or misconfigured.
+Optional account layer talking to `../bike-maintenance-api` (distinct domain; score 9, imported by 16 files in `app/`, `src/components/` and `src/import/`).
 
 ## WHERE TO LOOK
 | Need | File | Notes |
@@ -13,6 +13,12 @@ Optional account layer talking to `../bike-maintenance-api` (distinct domain; sc
 | Errors | `errors.ts` | `ApiClientError(kind: http/network/configuration)`, `SessionExpiredError`, `StaleSessionError` |
 | Shared motorcycle list | `useSharedMotorcycles.ts` | Refreshes on focus and app foreground |
 | Singletons | `runtime.ts` | `authSession`, `accountApi` |
+| Session in React | `AuthProvider.tsx` | `useAuthSnapshot()` status: `signed-in`/`signed-out`/`unavailable`/loading |
+| Local -> account copy | `../import/` | `LocalImportRunner` + `ImportLedger` use `accountApi`; ledger prevents double uploads |
+
+## SERVER COUPLING
+- Ride odometer for shared vehicles: `accountApi.recordRide(id, { distanceKm <= 2000, startedAt, endedAt })`; on failure the ride stays local with `odometerAddedKm = 0`.
+- Pending API work: migration `20261225000000_sharing_rides_photos` (invitations, condition reports, push devices, rides, photos) is not yet applied to the real database, so those endpoints fail until it is.
 
 ## CONVENTIONS
 - Every async UI call checks `authSession.accountId` after await and drops results from a previous account.
